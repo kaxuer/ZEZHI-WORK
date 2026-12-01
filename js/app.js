@@ -1,5 +1,40 @@
 /* Aether Jewels - Main Application Script */
 
+const PLAUSIBLE_DOMAIN = 'zezhi.work';
+let trackedProductViewId = null;
+
+function initAnalytics() {
+  const isAdminPage = window.location.pathname.split('/').pop().toLowerCase() === 'admin.html';
+  const configuredDomain = PLAUSIBLE_DOMAIN.trim().toLowerCase();
+  const currentHost = window.location.hostname.toLowerCase();
+  const isConfiguredHost = currentHost === configuredDomain || currentHost.endsWith(`.${configuredDomain}`);
+
+  if (!configuredDomain || isAdminPage || !/^https?:$/.test(window.location.protocol) || !isConfiguredHost) return;
+
+  window.plausible = window.plausible || function () {
+    (window.plausible.q = window.plausible.q || []).push(arguments);
+  };
+
+  const script = document.createElement('script');
+  script.defer = true;
+  script.dataset.domain = configuredDomain;
+  script.src = 'https://plausible.io/js/script.js';
+  document.head.appendChild(script);
+}
+
+function trackProductView(product) {
+  if (typeof window.plausible !== 'function' || !product?.id || trackedProductViewId === product.id) return;
+
+  trackedProductViewId = product.id;
+  window.plausible('Product View', {
+    props: {
+      product_id: product.id,
+      product_name: product.name_en || product.id,
+      category: product.category || 'other'
+    }
+  });
+}
+
 // ==================== i18n ====================
 const translations = {
   en: {
@@ -505,6 +540,8 @@ function renderProductDetail() {
   const container = document.querySelector('.product-detail-content');
   if (!container) return;
 
+  trackProductView(p);
+
   // Media: photos + videos (videos may be "file.mp4" or {src, poster})
   const images = ((p.images && p.images.length) ? p.images : [p.image]).filter(Boolean);
   const videos = (p.videos || []).map(v => typeof v === 'string' ? { src: v } : v);
@@ -651,6 +688,8 @@ function saveNewProduct(formData) {
 
 // ==================== Init ====================
 document.addEventListener('DOMContentLoaded', async () => {
+  initAnalytics();
+
   try {
     const r = await fetch('data/products.json', { cache: 'no-cache' });
     if (r.ok) siteProducts = await r.json();

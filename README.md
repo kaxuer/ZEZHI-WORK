@@ -32,6 +32,19 @@
 2. 后台入口：打开 `admin.html`
 3. 默认密码：`aether2025`（请务必修改）
 
+## 网站访问统计（Plausible）
+
+网站使用 Plausible 统计公开页面浏览量，并在有效商品详情页记录 `Product View` 事件，包含商品 ID、英文名称和分类。后台页面、`file://` 本地预览及非配置域名不会发送统计数据。
+
+启用前：
+
+1. 在 Plausible 中创建站点，站点域名填写 `zezhi.work`（不要包含协议或路径）。
+2. 根域名 `zezhi.work` 与子域名 `www.zezhi.work` 均会发送统计，事件统一归到 Plausible 的 `zezhi.work` 站点。
+3. 发布网站后，在 Plausible 中为 `Product View` 创建自定义事件目标，即可查看商品浏览统计；可按 `product_id`、`product_name` 和 `category` 区分。
+4. 在启用统计前，确保网站隐私说明已披露所使用的统计服务。
+
+当前已将 `PLAUSIBLE_DOMAIN` 配置为 `zezhi.work`。统计脚本只会在该域名及其子域名下加载；其他域名和本地预览不会发送数据。无需在代码中放置 API 密钥。
+
 ## 技术说明
 
 - 纯前端实现（HTML + CSS + JavaScript）
