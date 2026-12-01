@@ -25,4 +25,12 @@ for (const dir of fs.existsSync(ROOT) ? fs.readdirSync(ROOT).sort(nat) : []) {
 out.sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9));
 fs.mkdirSync('data', { recursive: true });
 fs.writeFileSync('data/products.json', JSON.stringify(out, null, 1));
+const pages = ['', 'collection.html', 'about.html', 'contact.html'];
+const sitemapUrls = [
+  ...pages.map(page => `https://zezhi.work/${page}`),
+  ...out.map(product => `https://zezhi.work/product.html?id=${encodeURIComponent(product.id)}`)
+];
+const escapeXml = value => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls.map(url => `  <url>\n    <loc>${escapeXml(url)}</loc>\n  </url>`).join('\n')}\n</urlset>\n`;
+fs.writeFileSync('sitemap.xml', sitemap);
 console.log(`Wrote data/products.json: ${out.length} items, ${out.reduce((n, p) => n + p.videos.length, 0)} videos`);

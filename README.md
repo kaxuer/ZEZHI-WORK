@@ -47,7 +47,7 @@
 
 ## 搜索引擎收录
 
-根目录提供 `robots.txt` 和 `sitemap.xml`，供搜索引擎发现公开页面和当前商品详情页；后台页面不纳入抓取。新增或删除商品后，请同步更新 `sitemap.xml` 中对应的 `product.html?id=...` 地址。发布后可将 `https://zezhi.work/sitemap.xml` 提交到 Google Search Console 等站长工具。
+根目录提供 `robots.txt` 和 `sitemap.xml`，供搜索引擎发现公开页面和商品详情页；后台页面不纳入抓取。每次商品数据构建都会根据 `collection/` 下的商品目录自动更新 sitemap。发布后可将 `https://zezhi.work/sitemap.xml` 提交到 Google Search Console 等站长工具。
 
 ## 技术说明
 

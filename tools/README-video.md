@@ -15,7 +15,7 @@ info.json 示例：
  "condition":"Excellent","featured":true}
 category 可选：rings / necklaces / earrings / bracelets / other
 
-上传到 GitHub（网页或手机均可）后，GitHub Actions 会自动生成 data/products.json，
+上传到 GitHub（网页或手机均可）后，GitHub Actions 会自动生成 data/products.json 和 sitemap.xml，
 Cloudflare Pages 随后自动部署。也可在电脑上运行：node tools/build-products.mjs
 
 视频压缩：sh tools/compress-videos.sh collection/某个文件夹   （需要 ffmpeg）
