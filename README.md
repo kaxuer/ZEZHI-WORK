@@ -45,6 +45,10 @@
 
 当前已将 `PLAUSIBLE_DOMAIN` 配置为 `zezhi.work`。统计脚本只会在该域名及其子域名下加载；其他域名和本地预览不会发送数据。无需在代码中放置 API 密钥。
 
+## 搜索引擎收录
+
+根目录提供 `robots.txt` 和 `sitemap.xml`，供搜索引擎发现公开页面和当前商品详情页；后台页面不纳入抓取。新增或删除商品后，请同步更新 `sitemap.xml` 中对应的 `product.html?id=...` 地址。发布后可将 `https://zezhi.work/sitemap.xml` 提交到 Google Search Console 等站长工具。
+
 ## 技术说明
 
 - 纯前端实现（HTML + CSS + JavaScript）
