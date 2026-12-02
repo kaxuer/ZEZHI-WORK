@@ -45,6 +45,16 @@
 
 当前已将 `PLAUSIBLE_DOMAIN` 配置为 `zezhi.work`。统计脚本只会在该域名及其子域名下加载；其他域名和本地预览不会发送数据。无需在代码中放置 API 密钥。
 
+## Google Drive 照片自动上架
+
+电脑端 Google Drive 同步到本机后，可由 `tools/sync-drive-products.mjs` 将新商品同步到 `collection/`，生成商品数据并推送到 GitHub；GitHub Actions 随后构建商品数据，Cloudflare Pages 自动部署。
+
+- 默认监视目录：`C:\Users\XUXUG\Desktop\同步网站资料`；可用环境变量 `DRIVE_PRODUCTS_DIR` 指定其他目录。
+- **每件商品单独建一个子文件夹**，把该商品的照片放进去。文件夹名尽量包含类别，例如 `项链-绿色吊坠`、`戒指-红宝石`。不要直接把不同商品的照片混放在根目录。
+- 可在商品文件夹中添加 `info.json` 覆盖名称、分类、价格和描述；不添加时使用文件夹名、类别关键词及“价格面议”等默认值。照片不能可靠证明宝石品种、成色或价格，请在 `info.json` 中核实后再填写。
+- 在电脑上启动监视器：`node tools/sync-drive-products.mjs`。仅同步一次：`node tools/sync-drive-products.mjs --once`。首次启动前需先提交并推送当前仓库更改；运行期间电脑和网络需保持可用，且 GitHub 推送凭据有效。
+- 自动发布只会在商品文件稳定若干次检查后进行；若仓库有未提交更改，脚本会停止发布并在终端显示错误。
+
 ## 搜索引擎收录
 
 根目录提供 `robots.txt` 和 `sitemap.xml`，供搜索引擎发现公开页面和商品详情页；后台页面不纳入抓取。每次商品数据构建都会根据 `collection/` 下的商品目录自动更新 sitemap。发布后可将 `https://zezhi.work/sitemap.xml` 提交到 Google Search Console 等站长工具。

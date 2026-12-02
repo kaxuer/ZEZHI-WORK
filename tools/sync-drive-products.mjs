@@ -1,0 +1,218 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const SOURCE = process.env.DRIVE_PRODUCTS_DIR || 'C:\\Users\\XUXUG\\Desktop\\同步网站资料';
+const COLLECTION = path.join(ROOT, 'collection');
+const BRANCH = 'main';
+const POLL_MS = 20_000;
+const REQUIRED_STABLE_SCANS = 4;
+const IMAGE = /\.(jpe?g|png|webp|avif)$/i;
+const VIDEO = /\.(mp4|webm|mov|m4v)$/i;
+let pendingPush = false;
+
+const runGit = (args, options = {}) => execFileSync('git', args, {
+  cwd: ROOT,
+  stdio: 'inherit',
+  ...options
+});
+
+function productId(folderName) {
+  const slug = folderName.normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug || `product-${crypto.createHash('sha1').update(folderName).digest('hex').slice(0, 8)}`;
+}
+
+function defaultInfo(folderName) {
+  let category = 'other';
+  if (/(戒指|ring)/i.test(folderName)) category = 'rings';
+  else if (/(项链|吊坠|necklace|pendant)/i.test(folderName)) category = 'necklaces';
+  else if (/(耳环|耳饰|earring)/i.test(folderName)) category = 'earrings';
+  else if (/(手镯|手链|bracelet)/i.test(folderName)) category = 'bracelets';
+
+  const englishName = folderName
+    .replace(/[-_]+/g, ' ')
+    .replace(/[^\x00-\x7F]/g, '')
+    .trim()
+    .replace(/\b\w/g, char => char.toUpperCase()) || 'Jewelry Piece';
+
+  return {
+    name_en: englishName,
+    name_zh: folderName,
+    category,
+    price: 'negotiated price',
+    desc_en: 'Please contact us for details and availability.',
+    desc_zh: '详情与库存情况请联系客服咨询。',
+    material: '',
+    origin: '',
+    year: '',
+    condition: '',
+    featured: false
+  };
+}
+
+function listProducts() {
+  return fs.readdirSync(SOURCE, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && !entry.name.startsWith('.'))
+    .map(entry => ({
+      name: entry.name,
+      source: path.join(SOURCE, entry.name),
+      id: productId(entry.name)
+    }))
+    .filter(product => fs.readdirSync(product.source)
+      .some(file => IMAGE.test(file) || VIDEO.test(file)))
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+function fingerprint(sourceDir) {
+  return fs.readdirSync(sourceDir).sort().map(file => {
+    if (file !== 'info.json' && !IMAGE.test(file) && !VIDEO.test(file)) return '';
+    const stat = fs.statSync(path.join(sourceDir, file));
+    return `${file}:${stat.size}:${stat.mtimeMs}`;
+  }).filter(Boolean).join('|');
+}
+
+function copyProduct(product) {
+  const targetDir = path.join(COLLECTION, product.id);
+  fs.mkdirSync(targetDir, { recursive: true });
+  let changed = false;
+
+  for (const file of fs.readdirSync(product.source)) {
+    if (!IMAGE.test(file) && !VIDEO.test(file)) continue;
+    const sourceFile = path.join(product.source, file);
+    const targetFile = path.join(targetDir, file);
+    const sourceStat = fs.statSync(sourceFile);
+    const targetStat = fs.existsSync(targetFile) ? fs.statSync(targetFile) : null;
+    if (targetStat && targetStat.size === sourceStat.size &&
+        targetStat.mtimeMs === sourceStat.mtimeMs) continue;
+
+    fs.copyFileSync(sourceFile, targetFile);
+    fs.utimesSync(targetFile, sourceStat.atime, sourceStat.mtime);
+    changed = true;
+  }
+
+  const infoPath = path.join(product.source, 'info.json');
+  const targetInfoPath = path.join(targetDir, 'info.json');
+  let info;
+  if (fs.existsSync(infoPath)) {
+    info = JSON.parse(fs.readFileSync(infoPath, 'utf8'));
+    if (!info || typeof info !== 'object' || Array.isArray(info)) {
+      throw new Error(`${infoPath} must contain a JSON object`);
+    }
+  } else {
+    info = defaultInfo(product.name);
+  }
+  const infoContent = `${JSON.stringify(info, null, 2)}\n`;
+  if (!fs.existsSync(targetInfoPath) ||
+      fs.readFileSync(targetInfoPath, 'utf8') !== infoContent) {
+    fs.writeFileSync(targetInfoPath, infoContent);
+    changed = true;
+  }
+
+  return changed;
+}
+
+function publish(productIds) {
+  if (productIds.length) {
+    runGit(['add', '--', ...productIds.map(id => path.posix.join('collection', id)),
+      'data/products.json', 'sitemap.xml']);
+
+    const staged = spawnSync('git', ['diff', '--cached', '--quiet'], { cwd: ROOT });
+    if (staged.status === 1) {
+      runGit([
+        '-c', 'user.name=Drive product publisher',
+        '-c', 'user.email=drive-publisher@users.noreply.github.com',
+        'commit', '-m', `Publish Drive products: ${productIds.join(', ')}`,
+        '-m', 'Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>'
+      ]);
+      pendingPush = true;
+    } else if (staged.status !== 0) {
+      throw new Error('无法检查暂存的商品更改。');
+    }
+  }
+  if (pendingPush) {
+    runGit(['push', 'origin', BRANCH]);
+    pendingPush = false;
+  }
+}
+
+function syncProducts(products) {
+  if (!products.length && !pendingPush) return;
+  const status = execFileSync('git', ['status', '--porcelain'], {
+    cwd: ROOT,
+    encoding: 'utf8'
+  });
+  if (status.trim()) {
+    throw new Error('工作区存在未提交更改；请先提交或清理更改，再继续自动发布。');
+  }
+  if (execFileSync('git', ['branch', '--show-current'], {
+    cwd: ROOT,
+    encoding: 'utf8'
+  }).trim() !== BRANCH) {
+    throw new Error(`自动发布需要当前分支为 ${BRANCH}。`);
+  }
+  runGit(['fetch', 'origin', BRANCH]);
+  runGit(['pull', '--rebase', 'origin', BRANCH]);
+
+  const changed = [];
+  for (const product of products) {
+    if (copyProduct(product)) changed.push(product.id);
+  }
+  if (changed.length) {
+    execFileSync(process.execPath, ['tools/build-products.mjs'], {
+      cwd: ROOT,
+      stdio: 'inherit'
+    });
+  }
+  publish(changed);
+  if (changed.length) console.log(`已发布商品：${changed.join(', ')}`);
+}
+
+function runOnce() {
+  if (!fs.existsSync(SOURCE)) throw new Error(`找不到同步目录：${SOURCE}`);
+  syncProducts(listProducts());
+}
+
+function watch() {
+  if (!fs.existsSync(SOURCE)) throw new Error(`找不到同步目录：${SOURCE}`);
+  const observations = new Map();
+  const processed = new Map();
+  console.log(`监视 Google Drive 目录：${SOURCE}`);
+  console.log('每件商品请单独放入一个子文件夹；文件稳定后会自动发布。');
+
+  const scan = () => {
+    try {
+      const ready = [];
+      for (const product of listProducts()) {
+        const key = product.source;
+        const current = fingerprint(product.source);
+        const previous = observations.get(key);
+        const unchanged = previous && previous.fingerprint === current
+          ? previous.unchanged + 1
+          : 1;
+        observations.set(key, { fingerprint: current, unchanged });
+        if (unchanged >= REQUIRED_STABLE_SCANS && processed.get(key) !== current) {
+          ready.push(product);
+        }
+      }
+      syncProducts(ready);
+      for (const product of ready) {
+        processed.set(product.source, fingerprint(product.source));
+      }
+    } catch (error) {
+      console.error(`Drive 自动发布失败：${error.message}`);
+    }
+  };
+
+  scan();
+  setInterval(scan, POLL_MS);
+}
+
+if (process.argv.includes('--once')) runOnce();
+else watch();
