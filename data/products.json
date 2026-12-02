@@ -25,6 +25,27 @@
   "videos": []
  },
  {
+  "id": "2",
+  "name_en": "Vintage Ring",
+  "name_zh": "潘杰稀尔2克拉祖母绿中古银镶",
+  "category": "rings",
+  "price": "negotiated price",
+  "desc_en": "Please contact us for details and availability.",
+  "desc_zh": "详情与库存情况请联系客服咨询。",
+  "material": "",
+  "origin": "",
+  "year": "",
+  "condition": "",
+  "featured": false,
+  "image": "collection/2/mmexport1788575623249.jpg",
+  "images": [
+   "collection/2/mmexport1788575623249.jpg",
+   "collection/2/mmexport1788575625986.jpg",
+   "collection/2/mmexport1788575628653.jpg"
+  ],
+  "videos": []
+ },
+ {
   "id": "bracelet-001",
   "name_en": "Gold Bracelet",
   "name_zh": "饕鬄纹黄金手镯",
