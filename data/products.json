@@ -1,5 +1,30 @@
 [
  {
+  "id": "001-18k",
+  "name_en": "00118k",
+  "name_zh": "001澳珀中古18k戒指",
+  "category": "rings",
+  "price": "negotiated price",
+  "desc_en": "Please contact us for details and availability.",
+  "desc_zh": "详情与库存情况请联系客服咨询。",
+  "material": "",
+  "origin": "",
+  "year": "",
+  "condition": "",
+  "featured": false,
+  "image": "collection/001-18k/20261202_102425.jpg",
+  "images": [
+   "collection/001-18k/20261202_102425.jpg",
+   "collection/001-18k/20261202_102429.jpg",
+   "collection/001-18k/20261202_102431.jpg",
+   "collection/001-18k/20261202_102442.jpg",
+   "collection/001-18k/20261202_102446.jpg",
+   "collection/001-18k/20261202_102452.jpg",
+   "collection/001-18k/20261202_102458.jpg"
+  ],
+  "videos": []
+ },
+ {
   "id": "bracelet-001",
   "name_en": "Gold Bracelet",
   "name_zh": "饕鬄纹黄金手镯",
