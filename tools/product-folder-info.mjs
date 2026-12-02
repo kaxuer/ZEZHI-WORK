@@ -49,6 +49,12 @@ function getNameDetails(name) {
     .map(match => `${match[1]}K`);
   const hasGoldLabel = /黄金|足金|纯金|金镶|金饰|gold/i.test(name) || karats.length > 0;
   const metals = [];
+  const origin = /潘杰[希稀]尔|panjshir/i.test(name)
+    ? { en: 'Panjshir', zh: '潘杰希尔' }
+    : null;
+  const period = /中古|vintage/i.test(name)
+    ? { en: 'Vintage period', zh: '中古年代' }
+    : null;
 
   if (karats.length) metals.push(...karats.map(karat => `${karat} Gold`));
   else if (hasGoldLabel) metals.push('Gold');
@@ -59,6 +65,9 @@ function getNameDetails(name) {
     gemstones,
     carats,
     metals: [...new Set(metals)],
+    origin,
+    period,
+    silverSetting: /银镶/i.test(name),
     vintage: /中古|复古|vintage/i.test(name)
   };
 }
@@ -80,6 +89,10 @@ export function mergeProductInfo(inferredInfo, providedInfo) {
     }
     merged.desc_en = inferredInfo.desc_en;
     merged.desc_zh = inferredInfo.desc_zh;
+  }
+  if (typeof providedInfo.name_zh === 'string' &&
+      providedInfo.name_zh.replace(/潘杰稀尔/g, '潘杰希尔') === inferredInfo.name_zh) {
+    merged.name_zh = inferredInfo.name_zh;
   }
   return merged;
 }
@@ -103,6 +116,7 @@ export function defaultInfo(folderName, categoryHint) {
   const categoryName = CATEGORY_NAMES[category] || CATEGORY_NAMES.other;
   const details = getNameDetails(nameZh);
   const knownLabels = [
+    ...(details.origin ? [details.origin.en] : []),
     ...(details.vintage ? ['Vintage'] : []),
     ...details.gemstones.map(gem => gem.en),
     ...details.carats.map(carat => `${carat}-Carat`),
@@ -117,26 +131,69 @@ export function defaultInfo(folderName, categoryHint) {
   }
 
   const folderLabelsEn = [
-    ...(details.vintage ? ['vintage-style'] : []),
-    ...details.gemstones.map(gem => gem.en),
-    ...details.carats.map(carat => `${carat} carat${Number(carat) === 1 ? '' : 's'}`),
-    ...details.metals
+    ...details.gemstones.map(gem => `Gemstone: ${gem.en}`),
+    ...details.carats.map(carat =>
+      `Weight: ${carat} carat${Number(carat) === 1 ? '' : 's'}`),
+    ...(details.origin ? [`Origin: ${details.origin.en}`] : []),
+    ...(details.period ? [`Period: ${details.period.en}`] : []),
+    ...(!details.period && details.vintage ? ['Style: vintage'] : []),
+    ...details.metals.map(metal => details.silverSetting && metal === 'Silver'
+      ? 'Setting: Silver'
+      : `Material: ${metal}`)
   ];
   const folderLabelsZh = [
-    ...(details.vintage ? ['中古或复古风格'] : []),
-    ...details.gemstones.map(gem => gem.zh),
-    ...details.carats.map(carat => `${carat}克拉`),
-    ...details.metals.map(metal => metal === 'Silver'
-      ? '银'
-      : metal === 'Platinum'
-        ? '铂金'
-        : metal === 'Gold'
-          ? '金'
-          : metal.replace(/\s+Gold$/i, '金'))
+    ...details.gemstones.map(gem => `宝石：${gem.zh}`),
+    ...details.carats.map(carat => `重量：${carat}克拉`),
+    ...(details.origin ? [`产地：${details.origin.zh}`] : []),
+    ...(details.period ? [`年代：${details.period.zh}`] : []),
+    ...(!details.period && details.vintage ? ['风格：复古'] : []),
+    ...details.metals.map(metal => {
+      const chineseMetal = metal === 'Silver'
+        ? '银'
+        : metal === 'Platinum'
+          ? '铂金'
+          : metal === 'Gold'
+            ? '金'
+            : metal.replace(/\s+Gold$/i, '金');
+      return details.silverSetting && metal === 'Silver'
+        ? `镶嵌：${chineseMetal}`
+        : `材质：${chineseMetal}`;
+    })
   ];
-  const material = details.metals.length
-    ? `${details.metals.join(', ')} (folder-name label; unverified)`
+  const materialLabels = details.metals.map(metal => {
+    const englishMetal = details.silverSetting && metal === 'Silver'
+      ? 'Silver setting'
+      : metal;
+    const chineseMetal = details.silverSetting && metal === 'Silver'
+      ? '银镶'
+      : metal === 'Silver'
+        ? '银'
+        : metal === 'Platinum'
+          ? '铂金'
+          : metal === 'Gold'
+            ? '金'
+            : metal.replace(/\s+Gold$/i, '金');
+    return `${chineseMetal} (${englishMetal})`;
+  });
+  const material = materialLabels.length
+    ? `${materialLabels.join(', ')} (folder-name label; unverified)`
     : '';
+  const weightEn = details.carats.map(carat => {
+    const gemstone = details.gemstones.length === 1
+      ? `${details.gemstones[0].en}: `
+      : details.gemstones.length > 1
+        ? `Gemstones (${details.gemstones.map(gem => gem.en).join(', ')}): `
+        : '';
+    return `${gemstone}${carat} carat${Number(carat) === 1 ? '' : 's'}`;
+  }).join('; ');
+  const weightZh = details.carats.map(carat => {
+    const gemstone = details.gemstones.length === 1
+      ? `${details.gemstones[0].zh}：`
+      : details.gemstones.length > 1
+        ? `宝石：${details.gemstones.map(gem => gem.zh).join('、')}：`
+        : '';
+    return `${gemstone}${carat}克拉`;
+  }).join('；');
   const descEn = folderLabelsEn.length
     ? `Folder-name labels: ${folderLabelsEn.join('; ')}. These details are based on the folder name and have not been independently verified. Please confirm price, condition and availability with us.`
     : 'Specific gemstone, material, period, condition and price have not been confirmed. Please contact us for details and availability.';
@@ -146,14 +203,20 @@ export function defaultInfo(folderName, categoryHint) {
 
   return {
     name_en: englishParts.join(' '),
-    name_zh: nameZh,
+    name_zh: nameZh.replace(/潘杰稀尔/g, '潘杰希尔'),
     category,
     price: 'negotiated price',
     desc_en: descEn,
     desc_zh: descZh,
     material,
-    origin: '',
-    year: '',
+    weight_en: weightEn,
+    weight_zh: weightZh,
+    origin: details.origin
+      ? `${details.origin.zh} (${details.origin.en}; folder-name label)`
+      : '',
+    year: details.period
+      ? `${details.period.zh} (${details.period.en}; folder-name label)`
+      : '',
     condition: '',
     featured: false
   };
