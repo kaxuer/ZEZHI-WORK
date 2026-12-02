@@ -18,23 +18,19 @@
 - 联系页：预约与询盘表单
 - 完整中英双语切换（记住用户选择）
 
-### 后台（admin.html）
-- 密码登录（默认密码：`aether2025`）
-- 上传图片 + 填写中英文名称与描述
-- 设置分类、价格、材质、产地、年代、成色
-- 标记首页精选
-- 删除作品
-- 数据保存在浏览器 localStorage（演示用）
+### 藏品管理
+- 网站不提供公开的浏览器管理后台；藏品只通过受 Google 账号保护的 Drive 同步文件夹管理。
+- 新增或更新图片、视频和 `info.json` 后，由本机同步程序提交到 GitHub，再自动更新网站数据。
+- 网站访客的浏览器无法新增或删除网站藏品；商品数据以仓库中的 `data/products.json` 为准。
 
 ## 如何使用
 
 1. 直接用浏览器打开 `index.html` 即可预览全站
-2. 后台入口：打开 `admin.html`
-3. 默认密码：`aether2025`（请务必修改）
+2. 在线藏品通过 Google Drive 自动上架流程更新，详见下方说明。
 
 ## 网站访问统计（Plausible）
 
-网站使用 Plausible 统计公开页面浏览量，并在有效商品详情页记录 `Product View` 事件，包含商品 ID、英文名称和分类。后台页面、`file://` 本地预览及非配置域名不会发送统计数据。
+网站使用 Plausible 统计公开页面浏览量，并在有效商品详情页记录 `Product View` 事件，包含商品 ID、英文名称和分类。`file://` 本地预览及非配置域名不会发送统计数据。
 
 启用前：
 
@@ -58,13 +54,13 @@
 
 ## 搜索引擎收录
 
-根目录提供 `robots.txt` 和 `sitemap.xml`，供搜索引擎发现公开页面和商品详情页；后台页面不纳入抓取。每次商品数据构建都会根据 `collection/` 下的商品目录自动更新 sitemap。发布后可将 `https://zezhi.work/sitemap.xml` 提交到 Google Search Console 等站长工具。
+根目录提供 `robots.txt` 和 `sitemap.xml`，供搜索引擎发现公开页面和商品详情页。每次商品数据构建都会根据 `collection/` 下的商品目录自动更新 sitemap。发布后可将 `https://zezhi.work/sitemap.xml` 提交到 Google Search Console 等站长工具。
 
 ## 技术说明
 
 - 纯前端实现（HTML + CSS + JavaScript）
 - 无框架依赖，加载极快
-- 图片支持本地上传（Base64 存入 localStorage）
+- 商品图片、视频和资料由私有 Google Drive 文件夹同步发布，不通过访客浏览器的 localStorage 管理
 - 响应式设计，手机与桌面完美适配
 
 ## 上线建议（真实运营）
@@ -88,7 +84,6 @@ aether-jewels/
 ├── product.html        # 作品详情
 ├── about.html          # 关于我们
 ├── contact.html        # 联系咨询
-├── admin.html          # 管理后台
 ├── css/style.css       # 全站样式
 ├── js/app.js           # 核心逻辑（i18n + 商品 + 购物车）
 └── README.md
@@ -97,8 +92,7 @@ aether-jewels/
 ## 自定义
 
 - 修改品牌名：全局搜索 `Aether` / `AETHER`
-- 修改后台密码：打开 `js/app.js`，找到 `ADMIN_PASSWORD`
-- 替换示例商品：进入后台删除后重新添加，或直接编辑 localStorage
+- 修改藏品：在私有 Drive 同步目录中更新商品文件夹或 `info.json`
 - 颜色调整：`css/style.css` 顶部 CSS 变量
 
 ---

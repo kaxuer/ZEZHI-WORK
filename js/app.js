@@ -4,12 +4,11 @@ const PLAUSIBLE_DOMAIN = 'zezhi.work';
 let trackedProductViewId = null;
 
 function initAnalytics() {
-  const isAdminPage = window.location.pathname.split('/').pop().toLowerCase() === 'admin.html';
   const configuredDomain = PLAUSIBLE_DOMAIN.trim().toLowerCase();
   const currentHost = window.location.hostname.toLowerCase();
   const isConfiguredHost = currentHost === configuredDomain || currentHost.endsWith(`.${configuredDomain}`);
 
-  if (!configuredDomain || isAdminPage || !/^https?:$/.test(window.location.protocol) || !isConfiguredHost) return;
+  if (!configuredDomain || !/^https?:$/.test(window.location.protocol) || !isConfiguredHost) return;
 
   window.plausible = window.plausible || function () {
     (window.plausible.q = window.plausible.q || []).push(arguments);
@@ -117,27 +116,6 @@ const translations = {
     cart_empty: "Your inquiry list is empty.",
     cart_total: "Items",
     cart_checkout: "Request Private Viewing",
-    // Admin
-    admin_login: "Admin Access",
-    admin_pass: "Password",
-    admin_enter: "Enter",
-    admin_title: "Manage Collection",
-    admin_add: "Add New Piece",
-    admin_name_en: "Name (English)",
-    admin_name_zh: "Name (Chinese)",
-    admin_cat: "Category",
-    admin_price: "Price (USD)",
-    admin_desc_en: "Description (English)",
-    admin_desc_zh: "Description (Chinese)",
-    admin_material: "Material",
-    admin_origin: "Origin",
-    admin_year: "Period / Year",
-    admin_condition: "Condition",
-    admin_image: "Product Image",
-    admin_save: "Save Piece",
-    admin_logout: "Logout",
-    admin_list: "Current Collection",
-    admin_delete: "Remove",
     // Misc
     sold: "Sold",
     available: "Available",
@@ -215,26 +193,6 @@ const translations = {
     cart_empty: "咨询清单为空。",
     cart_total: "件数",
     cart_checkout: "申请私人鉴赏",
-    admin_login: "管理后台",
-    admin_pass: "密码",
-    admin_enter: "进入",
-    admin_title: "管理收藏",
-    admin_add: "添加新作品",
-    admin_name_en: "名称（英文）",
-    admin_name_zh: "名称（中文）",
-    admin_cat: "分类",
-    admin_price: "价格（美元）",
-    admin_desc_en: "描述（英文）",
-    admin_desc_zh: "描述（中文）",
-    admin_material: "材质",
-    admin_origin: "产地",
-    admin_year: "年代",
-    admin_condition: "成色",
-    admin_image: "产品图片",
-    admin_save: "保存作品",
-    admin_logout: "退出",
-    admin_list: "当前收藏",
-    admin_delete: "删除",
     sold: "已售",
     available: "在售",
     loading: "加载中...",
@@ -269,7 +227,6 @@ function setLanguage(lang) {
   updateAllTexts();
   renderProducts();
   if (typeof renderProductDetail === 'function') renderProductDetail();
-  if (typeof renderAdminList === 'function') renderAdminList();
   updateCartUI();
 }
 
@@ -389,21 +346,7 @@ const defaultProducts = [
 let siteProducts = null; // loaded from data/products.json
 function getProducts() {
   if (siteProducts && siteProducts.length) return siteProducts;
-  const stored = localStorage.getItem('aether_products');
-  if (stored) {
-    try {
-      return JSON.parse(stored);
-    } catch (e) {
-      return defaultProducts;
-    }
-  }
-  // Initialize with defaults
-  localStorage.setItem('aether_products', JSON.stringify(defaultProducts));
   return defaultProducts;
-}
-
-function saveProducts(products) {
-  localStorage.setItem('aether_products', JSON.stringify(products));
 }
 
 // ==================== Cart / Inquiry List ====================
@@ -615,90 +558,6 @@ function showMedia(type, i, el) {
   }
   document.querySelectorAll('.thumbnails .thumb').forEach(t => t.classList.remove('active'));
   el?.classList.add('active');
-}
-
-// ==================== Admin ====================
-const ADMIN_PASSWORD = 'KAXUER99589k.'; // Change this!
-
-function checkAdminAuth() {
-  return sessionStorage.getItem('aether_admin') === 'true';
-}
-
-function adminLogin(password) {
-  if (password === ADMIN_PASSWORD) {
-    sessionStorage.setItem('aether_admin', 'true');
-    return true;
-  }
-  return false;
-}
-
-function adminLogout() {
-  sessionStorage.removeItem('aether_admin');
-  location.href = 'admin.html';
-}
-
-function renderAdminList() {
-  const list = document.querySelector('.admin-products');
-  if (!list) return;
-  const products = getProducts();
-  
-  list.innerHTML = products.map(p => {
-    const name = currentLang === 'zh' ? p.name_zh : p.name_en;
-    return `
-      <div class="admin-product-item">
-        <img src="${p.image}" alt="${name}">
-        <div class="info">
-          <h4>${name}</h4>
-          <span>${formatPrice(p.price)} · ${p.category} · ${p.origin}</span>
-        </div>
-        <button class="btn btn-danger" style="padding:8px 16px;font-size:11px;" onclick="deleteProduct('${p.id}')">${t('admin_delete')}</button>
-      </div>
-    `;
-  }).join('');
-}
-
-function deleteProduct(id) {
-  if (!confirm('Delete this piece?')) return;
-  let products = getProducts();
-  products = products.filter(p => p.id !== id);
-  saveProducts(products);
-  renderAdminList();
-}
-
-function handleImageUpload(input, previewId) {
-  const file = input.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    const preview = document.getElementById(previewId);
-    if (preview) {
-      preview.innerHTML = `<img src="${e.target.result}" alt="Preview">`;
-      preview.dataset.src = e.target.result;
-    }
-  };
-  reader.readAsDataURL(file);
-}
-
-function saveNewProduct(formData) {
-  const products = getProducts();
-  const newProduct = {
-    id: 'p' + Date.now(),
-    name_en: formData.name_en,
-    name_zh: formData.name_zh,
-    category: formData.category,
-    price: parseFloat(formData.price) || 0,
-    desc_en: formData.desc_en,
-    desc_zh: formData.desc_zh,
-    material: formData.material,
-    origin: formData.origin,
-    year: formData.year,
-    condition: formData.condition,
-    image: formData.image || 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=800&q=80',
-    featured: formData.featured || false
-  };
-  products.unshift(newProduct);
-  saveProducts(products);
-  return newProduct;
 }
 
 // ==================== Init ====================
