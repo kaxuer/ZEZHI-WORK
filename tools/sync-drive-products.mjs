@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { defaultInfo, mergeProductInfo } from './product-folder-info.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const SOURCE = process.env.DRIVE_PRODUCTS_DIR || 'C:\\Users\\XUXUG\\Desktop\\同步网站资料';
@@ -71,55 +72,6 @@ function categoryFolder(folderName) {
   return categories[key] || null;
 }
 
-function defaultInfo(folderName, categoryHint) {
-  const nameZh = folderName.replace(/^\d+\s*[-_.、]?\s*/, '').trim();
-  const category = categoryHint || categoryFromName(folderName);
-  const categoryName = {
-    rings: 'Ring',
-    necklaces: 'Necklace',
-    earrings: 'Earrings',
-    bracelets: 'Bracelet',
-    other: 'Jewelry Piece'
-  }[category];
-  const englishParts = [];
-  const knownTerms = [
-    [/澳珀|澳宝/, 'Australian Opal'],
-    [/欧泊|欧珀|蛋白石/, 'Opal'],
-    [/中古|复古/, 'Vintage'],
-    [/18\s*k/i, '18K'],
-    [/黄金|金镶/, 'Gold']
-  ];
-  for (const [pattern, translation] of knownTerms) {
-    if (pattern.test(nameZh)) englishParts.push(translation);
-  }
-  const englishWords = nameZh
-    .replace(/[^\x00-\x7F]/g, ' ')
-    .match(/[a-z]+/gi) || [];
-  for (const word of englishWords) {
-    if (/^(ring|rings|necklace|necklaces|earring|earrings|bracelet|bracelets)$/i.test(word)) continue;
-    if (!englishParts.some(part => part.toLowerCase() === word.toLowerCase())) {
-      englishParts.push(word.replace(/\b\w/g, char => char.toUpperCase()));
-    }
-  }
-  if (!englishParts.some(part => part.toLowerCase() === categoryName.toLowerCase())) {
-    englishParts.push(categoryName);
-  }
-
-  return {
-    name_en: englishParts.join(' '),
-    name_zh: nameZh,
-    category,
-    price: 'negotiated price',
-    desc_en: 'Please contact us for details and availability.',
-    desc_zh: '详情与库存情况请联系客服咨询。',
-    material: '',
-    origin: '',
-    year: '',
-    condition: '',
-    featured: false
-  };
-}
-
 function listProducts() {
   const products = [];
   const addProduct = (name, relativeName, source, categoryHint) => {
@@ -179,16 +131,22 @@ function copyProduct(product) {
 
   const infoPath = path.join(product.source, 'info.json');
   const targetInfoPath = path.join(targetDir, 'info.json');
+  const inferredInfo = defaultInfo(product.name, product.categoryHint);
   let info;
   if (fs.existsSync(infoPath)) {
-    info = JSON.parse(fs.readFileSync(infoPath, 'utf8'));
-    if (!info || typeof info !== 'object' || Array.isArray(info)) {
+    const providedInfo = JSON.parse(fs.readFileSync(infoPath, 'utf8'));
+    if (!providedInfo || typeof providedInfo !== 'object' || Array.isArray(providedInfo)) {
       throw new Error(`${infoPath} must contain a JSON object`);
     }
+    info = mergeProductInfo(inferredInfo, providedInfo);
   } else if (fs.existsSync(targetInfoPath)) {
-    info = JSON.parse(fs.readFileSync(targetInfoPath, 'utf8'));
+    const existingInfo = JSON.parse(fs.readFileSync(targetInfoPath, 'utf8'));
+    if (!existingInfo || typeof existingInfo !== 'object' || Array.isArray(existingInfo)) {
+      throw new Error(`${targetInfoPath} must contain a JSON object`);
+    }
+    info = mergeProductInfo(inferredInfo, existingInfo);
   } else {
-    info = defaultInfo(product.name, product.categoryHint);
+    info = inferredInfo;
   }
   const infoContent = `${JSON.stringify(info, null, 2)}\n`;
   if (!fs.existsSync(targetInfoPath) ||

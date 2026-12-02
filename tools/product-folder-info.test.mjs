@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { defaultInfo, mergeProductInfo } from './product-folder-info.mjs';
+
+test('extracts labeled opal, style and karat details without inventing provenance', () => {
+  const info = defaultInfo('001澳珀中古18k戒指');
+
+  assert.equal(info.name_zh, '澳珀中古18k戒指');
+  assert.equal(info.name_en, 'Vintage Australian Opal 18K Gold Ring');
+  assert.equal(info.category, 'rings');
+  assert.match(info.material, /18K Gold/);
+  assert.match(info.desc_zh, /中古或复古风格.*澳珀.*18K金/);
+  assert.match(info.desc_zh, /尚未独立核实/);
+  assert.equal(info.origin, '');
+  assert.equal(info.year, '');
+  assert.equal(info.condition, '');
+});
+
+test('extracts carat, gemstone and silver labels from a classified folder name', () => {
+  const info = defaultInfo('潘杰稀尔2克拉祖母绿中古银镶', 'rings');
+
+  assert.equal(info.name_en, 'Vintage Emerald 2-Carat Silver Ring');
+  assert.match(info.material, /Silver/);
+  assert.match(info.desc_en, /2 carats/);
+  assert.match(info.desc_zh, /2克拉/);
+  assert.equal(info.origin, '');
+  assert.equal(info.year, '');
+  assert.equal(info.price, 'negotiated price');
+});
+
+test('does not make up collectible details that are absent from the folder name', () => {
+  const info = defaultInfo('手作饰品', 'earrings');
+
+  assert.equal(info.name_zh, '手作饰品');
+  assert.equal(info.category, 'earrings');
+  assert.equal(info.material, '');
+  assert.equal(info.origin, '');
+  assert.equal(info.year, '');
+  assert.equal(info.condition, '');
+  assert.match(info.desc_zh, /尚未确认/);
+});
+
+test('does not duplicate specific gemstones in English folder names', () => {
+  const info = defaultInfo('Vintage Australian Opal Ring');
+
+  assert.equal(info.name_en, 'Vintage Australian Opal Ring');
+});
+
+test('fills blank fields from the folder name while preserving provided details', () => {
+  const inferred = defaultInfo('1祖母绿18K戒指');
+  const info = mergeProductInfo(inferred, {
+    name_zh: '自定义商品名',
+    name_en: '',
+    material: '',
+    price: 1200
+  });
+
+  assert.equal(info.name_zh, '自定义商品名');
+  assert.equal(info.name_en, 'Emerald 18K Gold Ring');
+  assert.match(info.material, /18K Gold/);
+  assert.equal(info.price, 1200);
+});
+
+test('upgrades legacy generic descriptions and titles from folder-name labels', () => {
+  const inferred = defaultInfo('潘杰稀尔2克拉祖母绿中古银镶', 'rings');
+  const info = mergeProductInfo(inferred, {
+    name_en: 'Vintage Ring',
+    name_zh: '潘杰稀尔2克拉祖母绿中古银镶',
+    desc_en: 'Please contact us for details and availability.',
+    desc_zh: '详情与库存情况请联系客服咨询。',
+    material: '',
+    price: 'negotiated price'
+  });
+
+  assert.equal(info.name_en, 'Vintage Emerald 2-Carat Silver Ring');
+  assert.match(info.desc_en, /Emerald.*2 carats.*Silver/);
+  assert.match(info.material, /Silver/);
+  assert.equal(info.price, 'negotiated price');
+});

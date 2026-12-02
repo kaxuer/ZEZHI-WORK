@@ -1,0 +1,160 @@
+const CATEGORY_NAMES = {
+  rings: 'Ring',
+  necklaces: 'Necklace',
+  earrings: 'Earrings',
+  bracelets: 'Bracelet',
+  other: 'Jewelry Piece'
+};
+
+const GEMSTONES = [
+  { pattern: /澳珀|澳宝|澳洲欧泊|australian opal/i, en: 'Australian Opal', zh: '澳珀' },
+  { pattern: /欧泊|欧珀|蛋白石|opal/i, en: 'Opal', zh: '欧泊' },
+  { pattern: /祖母绿|emerald/i, en: 'Emerald', zh: '祖母绿' },
+  { pattern: /红宝石|ruby/i, en: 'Ruby', zh: '红宝石' },
+  { pattern: /蓝宝石|sapphire/i, en: 'Sapphire', zh: '蓝宝石' },
+  { pattern: /钻石|金刚石|diamond/i, en: 'Diamond', zh: '钻石' },
+  { pattern: /翡翠|jadeite/i, en: 'Jadeite', zh: '翡翠' },
+  { pattern: /和田玉|玉石|jade/i, en: 'Jade', zh: '玉石' },
+  { pattern: /珍珠|pearl/i, en: 'Pearl', zh: '珍珠' },
+  { pattern: /绿松石|turquoise/i, en: 'Turquoise', zh: '绿松石' },
+  { pattern: /石榴石|garnet/i, en: 'Garnet', zh: '石榴石' },
+  { pattern: /紫水晶|amethyst/i, en: 'Amethyst', zh: '紫水晶' },
+  { pattern: /海蓝宝|aquamarine/i, en: 'Aquamarine', zh: '海蓝宝' },
+  { pattern: /尖晶石|spinel/i, en: 'Spinel', zh: '尖晶石' },
+  { pattern: /橄榄石|peridot/i, en: 'Peridot', zh: '橄榄石' },
+  { pattern: /珊瑚|coral/i, en: 'Coral', zh: '珊瑚' },
+  { pattern: /琥珀|amber/i, en: 'Amber', zh: '琥珀' },
+  { pattern: /青金石|lapis/i, en: 'Lapis Lazuli', zh: '青金石' },
+  { pattern: /孔雀石|malachite/i, en: 'Malachite', zh: '孔雀石' },
+  { pattern: /月光石|moonstone/i, en: 'Moonstone', zh: '月光石' }
+];
+
+function categoryFromName(folderName) {
+  if (/(戒指|ring)/i.test(folderName)) return 'rings';
+  if (/(项链|吊坠|necklace|pendant)/i.test(folderName)) return 'necklaces';
+  if (/(耳环|耳饰|earring)/i.test(folderName)) return 'earrings';
+  if (/(手镯|手链|bracelet)/i.test(folderName)) return 'bracelets';
+  return 'other';
+}
+
+function getNameDetails(name) {
+  const matchedGemstones = GEMSTONES.filter(gem => gem.pattern.test(name));
+  const gemstones = matchedGemstones.filter(gem =>
+    !(gem.en === 'Opal' && matchedGemstones.some(match => match.en === 'Australian Opal')) &&
+    !(gem.en === 'Jade' && matchedGemstones.some(match => match.en === 'Jadeite'))
+  );
+  const caratMatches = [...name.matchAll(/(\d+(?:\.\d+)?)\s*(?:克拉|carats?|ct\.?)(?![a-z])/gi)];
+  const carats = caratMatches.map(match => match[1]);
+  const karats = [...name.matchAll(/(\d+(?:\.\d+)?)\s*K(?:\s*金)?/gi)]
+    .map(match => `${match[1]}K`);
+  const hasGoldLabel = /黄金|足金|纯金|金镶|金饰|gold/i.test(name) || karats.length > 0;
+  const metals = [];
+
+  if (karats.length) metals.push(...karats.map(karat => `${karat} Gold`));
+  else if (hasGoldLabel) metals.push('Gold');
+  if (/铂金|platinum|pt\s*\d{3}/i.test(name)) metals.push('Platinum');
+  if (/银镶|银饰|纯银|925\s*银|silver/i.test(name)) metals.push('Silver');
+
+  return {
+    gemstones,
+    carats,
+    metals: [...new Set(metals)],
+    vintage: /中古|复古|vintage/i.test(name)
+  };
+}
+
+export function mergeProductInfo(inferredInfo, providedInfo) {
+  const merged = { ...inferredInfo, ...providedInfo };
+  for (const key of Object.keys(inferredInfo)) {
+    if (providedInfo[key] === undefined || providedInfo[key] === null ||
+        providedInfo[key] === '') {
+      merged[key] = inferredInfo[key];
+    }
+  }
+  if (providedInfo.desc_en === 'Please contact us for details and availability.' &&
+      providedInfo.desc_zh === '详情与库存情况请联系客服咨询。') {
+    const categoryName = CATEGORY_NAMES[inferredInfo.category] || CATEGORY_NAMES.other;
+    const genericTitle = new RegExp(`^(?:Vintage\\s+)?${categoryName}$`, 'i');
+    if (genericTitle.test(providedInfo.name_en || '')) {
+      merged.name_en = inferredInfo.name_en;
+    }
+    merged.desc_en = inferredInfo.desc_en;
+    merged.desc_zh = inferredInfo.desc_zh;
+  }
+  return merged;
+}
+
+function folderNameEnglishWords(name, knownLabels, categoryName) {
+  const knownWords = new Set(
+    knownLabels.flatMap(label => label.toLowerCase().match(/[a-z]+/g) || [])
+  );
+  const categoryWords = new Set(['ring', 'rings', 'necklace', 'necklaces',
+    'earring', 'earrings', 'bracelet', 'bracelets', 'pendant', 'pendants']);
+  return (name.match(/[a-z]+/gi) || [])
+    .filter(word => !knownWords.has(word.toLowerCase()) &&
+      !categoryWords.has(word.toLowerCase()) &&
+      word.toLowerCase() !== categoryName.toLowerCase())
+    .map(word => word.replace(/\b\w/g, char => char.toUpperCase()));
+}
+
+export function defaultInfo(folderName, categoryHint) {
+  const nameZh = folderName.replace(/^\d+\s*[-_.、]?\s*/, '').trim();
+  const category = categoryHint || categoryFromName(folderName);
+  const categoryName = CATEGORY_NAMES[category] || CATEGORY_NAMES.other;
+  const details = getNameDetails(nameZh);
+  const knownLabels = [
+    ...(details.vintage ? ['Vintage'] : []),
+    ...details.gemstones.map(gem => gem.en),
+    ...details.carats.map(carat => `${carat}-Carat`),
+    ...details.metals
+  ];
+  const englishParts = [
+    ...knownLabels,
+    ...folderNameEnglishWords(nameZh, knownLabels, categoryName)
+  ];
+  if (!englishParts.some(part => part.toLowerCase() === categoryName.toLowerCase())) {
+    englishParts.push(categoryName);
+  }
+
+  const folderLabelsEn = [
+    ...(details.vintage ? ['vintage-style'] : []),
+    ...details.gemstones.map(gem => gem.en),
+    ...details.carats.map(carat => `${carat} carat${Number(carat) === 1 ? '' : 's'}`),
+    ...details.metals
+  ];
+  const folderLabelsZh = [
+    ...(details.vintage ? ['中古或复古风格'] : []),
+    ...details.gemstones.map(gem => gem.zh),
+    ...details.carats.map(carat => `${carat}克拉`),
+    ...details.metals.map(metal => metal === 'Silver'
+      ? '银'
+      : metal === 'Platinum'
+        ? '铂金'
+        : metal === 'Gold'
+          ? '金'
+          : metal.replace(/\s+Gold$/i, '金'))
+  ];
+  const material = details.metals.length
+    ? `${details.metals.join(', ')} (folder-name label; unverified)`
+    : '';
+  const descEn = folderLabelsEn.length
+    ? `Folder-name labels: ${folderLabelsEn.join('; ')}. These details are based on the folder name and have not been independently verified. Please confirm price, condition and availability with us.`
+    : 'Specific gemstone, material, period, condition and price have not been confirmed. Please contact us for details and availability.';
+  const descZh = folderLabelsZh.length
+    ? `文件夹名称标注：${folderLabelsZh.join('；')}。以上信息仅依据文件夹名称整理，尚未独立核实；价格、成色及库存请另行确认。`
+    : '宝石、材质、年代、成色与价格尚未确认，详情与库存情况请联系客服咨询。';
+
+  return {
+    name_en: englishParts.join(' '),
+    name_zh: nameZh,
+    category,
+    price: 'negotiated price',
+    desc_en: descEn,
+    desc_zh: descZh,
+    material,
+    origin: '',
+    year: '',
+    condition: '',
+    featured: false
+  };
+}
