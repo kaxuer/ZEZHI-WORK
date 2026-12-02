@@ -80,12 +80,20 @@ export function mergeProductInfo(inferredInfo, providedInfo) {
       merged[key] = inferredInfo[key];
     }
   }
-  if (providedInfo.desc_en === 'Please contact us for details and availability.' &&
-      providedInfo.desc_zh === '详情与库存情况请联系客服咨询。') {
+  const legacyDescription =
+    (providedInfo.desc_en === 'Please contact us for details and availability.' &&
+      providedInfo.desc_zh === '详情与库存情况请联系客服咨询。') ||
+    (providedInfo.desc_en?.startsWith('Folder-name labels:') &&
+      providedInfo.desc_zh?.startsWith('文件夹名称标注：'));
+  if (legacyDescription) {
     const categoryName = CATEGORY_NAMES[inferredInfo.category] || CATEGORY_NAMES.other;
     const genericTitle = new RegExp(`^(?:Vintage\\s+)?${categoryName}$`, 'i');
-    if (genericTitle.test(providedInfo.name_en || '')) {
+    if (genericTitle.test(providedInfo.name_en || '') ||
+        providedInfo.desc_en?.startsWith('Folder-name labels:')) {
       merged.name_en = inferredInfo.name_en;
+    }
+    if (providedInfo.material?.endsWith('(folder-name label; unverified)')) {
+      merged.material = inferredInfo.material;
     }
     merged.desc_en = inferredInfo.desc_en;
     merged.desc_zh = inferredInfo.desc_zh;

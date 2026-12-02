@@ -83,3 +83,22 @@ test('upgrades legacy generic descriptions and titles from folder-name labels', 
   assert.equal(info.weight_zh, '祖母绿：2克拉');
   assert.equal(info.price, 'negotiated price');
 });
+
+test('refreshes previously generated details when new folder-name fields are recognized', () => {
+  const inferred = defaultInfo('潘杰稀尔2克拉祖母绿中古银镶', 'rings');
+  const info = mergeProductInfo(inferred, {
+    name_en: 'Vintage Emerald 2-Carat Silver Ring',
+    name_zh: '潘杰稀尔2克拉祖母绿中古银镶',
+    desc_en: 'Folder-name labels: vintage-style; Emerald; 2 carats; Silver. These details are based on the folder name and have not been independently verified.',
+    desc_zh: '文件夹名称标注：中古或复古风格；祖母绿；2克拉。以上信息仅依据文件夹名称整理，尚未独立核实。',
+    material: 'Silver (folder-name label; unverified)',
+    price: 'negotiated price'
+  });
+
+  assert.equal(info.name_en, 'Panjshir Vintage Emerald 2-Carat Silver Ring');
+  assert.match(info.desc_en, /Origin: Panjshir; Period: Vintage period; Setting: Silver/);
+  assert.match(info.material, /银镶 \(Silver setting/);
+  assert.equal(info.origin, '潘杰希尔 (Panjshir; folder-name label)');
+  assert.equal(info.year, '中古年代 (Vintage period; folder-name label)');
+  assert.equal(info.weight_en, 'Emerald: 2 carats');
+});
