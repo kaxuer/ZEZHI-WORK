@@ -16,6 +16,7 @@ const LOG_FILE = path.join(
 const BRANCH = 'main';
 const POLL_MS = 20_000;
 const REQUIRED_STABLE_SCANS = 4;
+const GIT_COMMAND_TIMEOUT_MS = 90_000;
 const IMAGE = /\.(jpe?g|png|webp|avif)$/i;
 const VIDEO = /\.(mp4|webm|mov|m4v)$/i;
 let pendingPush = false;
@@ -30,6 +31,7 @@ function log(message) {
 const runGit = (args, options = {}) => execFileSync('git', args, {
   cwd: ROOT,
   stdio: 'inherit',
+  timeout: GIT_COMMAND_TIMEOUT_MS,
   ...options
 });
 
