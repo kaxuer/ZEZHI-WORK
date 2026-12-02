@@ -4,6 +4,7 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { defaultInfo, mergeProductInfo } from './product-folder-info.mjs';
+import { isProductMediaFile, syncProductMedia } from './product-media.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const SOURCE = process.env.DRIVE_PRODUCTS_DIR || 'C:\\Users\\XUXUG\\Desktop\\同步网站资料';
@@ -17,8 +18,6 @@ const BRANCH = 'main';
 const POLL_MS = 20_000;
 const REQUIRED_STABLE_SCANS = 4;
 const GIT_COMMAND_TIMEOUT_MS = 90_000;
-const IMAGE = /\.(jpe?g|png|webp|avif)$/i;
-const VIDEO = /\.(mp4|webm|mov|m4v)$/i;
 let pendingPush = false;
 
 function log(message) {
@@ -77,7 +76,7 @@ function categoryFolder(folderName) {
 function listProducts() {
   const products = [];
   const addProduct = (name, relativeName, source, categoryHint) => {
-    if (!fs.readdirSync(source).some(file => IMAGE.test(file) || VIDEO.test(file))) return;
+    if (!fs.readdirSync(source).some(isProductMediaFile)) return;
     products.push({
       name,
       source,
@@ -106,7 +105,7 @@ function listProducts() {
 
 function fingerprint(sourceDir) {
   return fs.readdirSync(sourceDir).sort().map(file => {
-    if (file !== 'info.json' && !IMAGE.test(file) && !VIDEO.test(file)) return '';
+    if (file !== 'info.json' && !isProductMediaFile(file)) return '';
     const stat = fs.statSync(path.join(sourceDir, file));
     return `${file}:${stat.size}:${stat.mtimeMs}`;
   }).filter(Boolean).join('|');
@@ -115,21 +114,7 @@ function fingerprint(sourceDir) {
 function copyProduct(product) {
   const targetDir = path.join(COLLECTION, product.id);
   fs.mkdirSync(targetDir, { recursive: true });
-  let changed = false;
-
-  for (const file of fs.readdirSync(product.source)) {
-    if (!IMAGE.test(file) && !VIDEO.test(file)) continue;
-    const sourceFile = path.join(product.source, file);
-    const targetFile = path.join(targetDir, file);
-    const sourceStat = fs.statSync(sourceFile);
-    const targetStat = fs.existsSync(targetFile) ? fs.statSync(targetFile) : null;
-    if (targetStat && targetStat.size === sourceStat.size &&
-        targetStat.mtimeMs === sourceStat.mtimeMs) continue;
-
-    fs.copyFileSync(sourceFile, targetFile);
-    fs.utimesSync(targetFile, sourceStat.atime, sourceStat.mtime);
-    changed = true;
-  }
+  let changed = syncProductMedia(product.source, targetDir);
 
   const infoPath = path.join(product.source, 'info.json');
   const targetInfoPath = path.join(targetDir, 'info.json');
