@@ -59,13 +59,13 @@
   "image": "collection/green-cabochon-pendant-001/cover.jpg",
   "images": [
    "collection/green-cabochon-pendant-001/cover.jpg",
-   "collection/green-cabochon-pendant-001/20260911_091238.jpg",
    "collection/green-cabochon-pendant-001/20260911_091243.jpg",
    "collection/green-cabochon-pendant-001/20260911_091247.jpg",
    "collection/green-cabochon-pendant-001/20260911_091251.jpg",
    "collection/green-cabochon-pendant-001/mmexport1788771678554.jpg",
    "collection/green-cabochon-pendant-001/mmexport1788771680720.jpg",
-   "collection/green-cabochon-pendant-001/mmexport1788771682912.jpg"
+   "collection/green-cabochon-pendant-001/mmexport1788771682912.jpg",
+   "collection/green-cabochon-pendant-001/zz-detail-closeup.jpg"
   ],
   "videos": []
  },
@@ -137,32 +137,6 @@
     "src": "collection/necklace-003/%E7%A5%96%E6%AF%8D%E7%BB%BF%E9%A1%B9%E9%93%BE.mp4"
    }
   ]
- },
- {
-  "id": "product-78f46c53",
-  "name_en": "Jewelry Piece",
-  "name_zh": "吊坠",
-  "category": "necklaces",
-  "price": "negotiated price",
-  "desc_en": "Please contact us for details and availability.",
-  "desc_zh": "详情与库存情况请联系客服咨询。",
-  "material": "",
-  "origin": "",
-  "year": "",
-  "condition": "",
-  "featured": false,
-  "image": "collection/product-78f46c53/20260911_091234.jpg",
-  "images": [
-   "collection/product-78f46c53/20260911_091234.jpg",
-   "collection/product-78f46c53/20260911_091238.jpg",
-   "collection/product-78f46c53/20260911_091243.jpg",
-   "collection/product-78f46c53/20260911_091247.jpg",
-   "collection/product-78f46c53/20260911_091251.jpg",
-   "collection/product-78f46c53/mmexport1788771678554.jpg",
-   "collection/product-78f46c53/mmexport1788771680720.jpg",
-   "collection/product-78f46c53/mmexport1788771682912.jpg"
-  ],
-  "videos": []
  },
  {
   "id": "ring-001",

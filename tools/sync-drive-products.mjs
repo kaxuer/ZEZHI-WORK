@@ -21,7 +21,7 @@ const runGit = (args, options = {}) => execFileSync('git', args, {
 });
 
 function productId(folderName) {
-  const slug = folderName.normalize('NFKD')
+  const slug = folderName.replace(/[\\/]+/g, '-').normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
@@ -29,13 +29,37 @@ function productId(folderName) {
   return slug || `product-${crypto.createHash('sha1').update(folderName).digest('hex').slice(0, 8)}`;
 }
 
-function defaultInfo(folderName) {
-  let category = 'other';
-  if (/(戒指|ring)/i.test(folderName)) category = 'rings';
-  else if (/(项链|吊坠|necklace|pendant)/i.test(folderName)) category = 'necklaces';
-  else if (/(耳环|耳饰|earring)/i.test(folderName)) category = 'earrings';
-  else if (/(手镯|手链|bracelet)/i.test(folderName)) category = 'bracelets';
+function categoryFromName(folderName) {
+  if (/(戒指|ring)/i.test(folderName)) return 'rings';
+  if (/(项链|吊坠|necklace|pendant)/i.test(folderName)) return 'necklaces';
+  if (/(耳环|耳饰|earring)/i.test(folderName)) return 'earrings';
+  if (/(手镯|手链|bracelet)/i.test(folderName)) return 'bracelets';
+  return 'other';
+}
 
+function categoryFolder(folderName) {
+  const key = folderName.trim().toLowerCase();
+  const categories = {
+    '戒指': 'rings',
+    rings: 'rings',
+    '项链': 'necklaces',
+    necklaces: 'necklaces',
+    '吊坠': 'necklaces',
+    pendants: 'necklaces',
+    '耳环': 'earrings',
+    '耳饰': 'earrings',
+    earrings: 'earrings',
+    '手镯': 'bracelets',
+    '手链': 'bracelets',
+    bracelets: 'bracelets',
+    '其他': 'other',
+    '其它': 'other',
+    other: 'other'
+  };
+  return categories[key] || null;
+}
+
+function defaultInfo(folderName, categoryHint) {
   const englishName = folderName
     .replace(/[-_]+/g, ' ')
     .replace(/[^\x00-\x7F]/g, '')
@@ -45,7 +69,7 @@ function defaultInfo(folderName) {
   return {
     name_en: englishName,
     name_zh: folderName,
-    category,
+    category: categoryHint || categoryFromName(folderName),
     price: 'negotiated price',
     desc_en: 'Please contact us for details and availability.',
     desc_zh: '详情与库存情况请联系客服咨询。',
@@ -58,16 +82,33 @@ function defaultInfo(folderName) {
 }
 
 function listProducts() {
-  return fs.readdirSync(SOURCE, { withFileTypes: true })
-    .filter(entry => entry.isDirectory() && !entry.name.startsWith('.'))
-    .map(entry => ({
-      name: entry.name,
-      source: path.join(SOURCE, entry.name),
-      id: productId(entry.name)
-    }))
-    .filter(product => fs.readdirSync(product.source)
-      .some(file => IMAGE.test(file) || VIDEO.test(file)))
-    .sort((a, b) => a.id.localeCompare(b.id));
+  const products = [];
+  const addProduct = (name, relativeName, source, categoryHint) => {
+    if (!fs.readdirSync(source).some(file => IMAGE.test(file) || VIDEO.test(file))) return;
+    products.push({
+      name,
+      source,
+      categoryHint,
+      id: productId(relativeName)
+    });
+  };
+
+  for (const entry of fs.readdirSync(SOURCE, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name.startsWith('.')) continue;
+    const category = categoryFolder(entry.name);
+    const folder = path.join(SOURCE, entry.name);
+    if (!category) {
+      addProduct(entry.name, entry.name, folder);
+      continue;
+    }
+
+    for (const child of fs.readdirSync(folder, { withFileTypes: true })) {
+      if (!child.isDirectory() || child.name.startsWith('.')) continue;
+      addProduct(child.name, path.join(entry.name, child.name),
+        path.join(folder, child.name), category);
+    }
+  }
+  return products.sort((a, b) => a.id.localeCompare(b.id));
 }
 
 function fingerprint(sourceDir) {
@@ -106,7 +147,7 @@ function copyProduct(product) {
       throw new Error(`${infoPath} must contain a JSON object`);
     }
   } else {
-    info = defaultInfo(product.name);
+    info = defaultInfo(product.name, product.categoryHint);
   }
   const infoContent = `${JSON.stringify(info, null, 2)}\n`;
   if (!fs.existsSync(targetInfoPath) ||

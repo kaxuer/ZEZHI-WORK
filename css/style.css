@@ -497,6 +497,7 @@ img {
 .thumb {
   width: 80px;
   height: 80px;
+  flex: 0 0 80px;
   border: 1px solid var(--border);
   cursor: pointer;
   overflow: hidden;
