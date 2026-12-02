@@ -186,6 +186,16 @@ export function defaultInfo(folderName, categoryHint) {
   const material = materialLabels.length
     ? `${materialLabels.join(', ')} (folder-name label; unverified)`
     : '';
+  const materialEn = details.metals.map(metal =>
+    details.silverSetting && metal === 'Silver' ? 'Silver setting' : metal
+  ).join(', ');
+  const materialZh = details.metals.map(metal => {
+    if (details.silverSetting && metal === 'Silver') return '银镶';
+    if (metal === 'Silver') return '银';
+    if (metal === 'Platinum') return '铂金';
+    if (metal === 'Gold') return '金';
+    return metal.replace(/\s+Gold$/i, '金');
+  }).join('、');
   const weightEn = details.carats.map(carat => {
     const gemstone = details.gemstones.length === 1
       ? `${details.gemstones[0].en}: `
@@ -217,14 +227,20 @@ export function defaultInfo(folderName, categoryHint) {
     desc_en: descEn,
     desc_zh: descZh,
     material,
+    material_en: materialEn,
+    material_zh: materialZh,
     weight_en: weightEn,
     weight_zh: weightZh,
     origin: details.origin
       ? `${details.origin.zh} (${details.origin.en}; folder-name label)`
       : '',
+    origin_en: details.origin?.en || '',
+    origin_zh: details.origin?.zh || '',
     year: details.period
       ? `${details.period.zh} (${details.period.en}; folder-name label)`
       : '',
+    year_en: details.period?.en || '',
+    year_zh: details.period?.zh || '',
     condition: '',
     featured: false
   };

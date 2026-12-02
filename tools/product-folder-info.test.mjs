@@ -24,8 +24,14 @@ test('extracts carat, gemstone and silver labels from a classified folder name',
   assert.equal(info.weight_en, 'Emerald: 2 carats');
   assert.equal(info.weight_zh, '祖母绿：2克拉');
   assert.match(info.material, /银镶 \(Silver setting/);
+  assert.equal(info.material_en, 'Silver setting');
+  assert.equal(info.material_zh, '银镶');
   assert.equal(info.origin, '潘杰希尔 (Panjshir; folder-name label)');
   assert.equal(info.year, '中古年代 (Vintage period; folder-name label)');
+  assert.equal(info.origin_en, 'Panjshir');
+  assert.equal(info.origin_zh, '潘杰希尔');
+  assert.equal(info.year_en, 'Vintage period');
+  assert.equal(info.year_zh, '中古年代');
   assert.match(info.desc_en, /Weight: 2 carats; Origin: Panjshir; Period: Vintage period; Setting: Silver/);
   assert.match(info.desc_zh, /重量：2克拉；产地：潘杰希尔；年代：中古年代；镶嵌：银/);
   assert.equal(info.price, 'negotiated price');

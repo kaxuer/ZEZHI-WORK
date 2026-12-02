@@ -541,6 +541,15 @@ function renderProductDetail() {
   const weight = currentLang === 'zh'
     ? p.weight_zh || p.weight_en
     : p.weight_en || p.weight_zh;
+  const material = currentLang === 'zh'
+    ? p.material_zh || p.material
+    : p.material_en || p.material;
+  const origin = currentLang === 'zh'
+    ? p.origin_zh || p.origin
+    : p.origin_en || p.origin;
+  const year = currentLang === 'zh'
+    ? p.year_zh || p.year
+    : p.year_en || p.year;
   
   const container = document.querySelector('.product-detail-content');
   if (!container) return;
@@ -572,9 +581,9 @@ function renderProductDetail() {
         <div class="product-price">${formatPrice(p.price)}</div>
         <div class="product-meta">
           ${weight ? `<div class="meta-row"><span>${t('weight')}</span><span>${weight}</span></div>` : ''}
-          <div class="meta-row"><span>${t('material')}</span><span>${p.material}</span></div>
-          <div class="meta-row"><span>${t('origin')}</span><span>${p.origin}</span></div>
-          <div class="meta-row"><span>${t('year')}</span><span>${p.year}</span></div>
+          <div class="meta-row"><span>${t('material')}</span><span>${material}</span></div>
+          <div class="meta-row"><span>${t('origin')}</span><span>${origin}</span></div>
+          <div class="meta-row"><span>${t('year')}</span><span>${year}</span></div>
           <div class="meta-row"><span>${t('condition')}</span><span>${p.condition}</span></div>
         </div>
         <p class="product-desc">${desc}</p>
