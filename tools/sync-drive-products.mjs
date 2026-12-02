@@ -7,12 +7,24 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const SOURCE = process.env.DRIVE_PRODUCTS_DIR || 'C:\\Users\\XUXUG\\Desktop\\同步网站资料';
 const COLLECTION = path.join(ROOT, 'collection');
+const LOG_FILE = path.join(
+  process.env.LOCALAPPDATA || process.env.TEMP || ROOT,
+  'AetherJewels',
+  'drive-sync.log'
+);
 const BRANCH = 'main';
 const POLL_MS = 20_000;
 const REQUIRED_STABLE_SCANS = 4;
 const IMAGE = /\.(jpe?g|png|webp|avif)$/i;
 const VIDEO = /\.(mp4|webm|mov|m4v)$/i;
 let pendingPush = false;
+
+function log(message) {
+  const line = `${new Date().toISOString()} ${message}`;
+  fs.mkdirSync(path.dirname(LOG_FILE), { recursive: true });
+  fs.appendFileSync(LOG_FILE, `${line}\n`, 'utf8');
+  console.log(line);
+}
 
 const runGit = (args, options = {}) => execFileSync('git', args, {
   cwd: ROOT,
@@ -60,16 +72,43 @@ function categoryFolder(folderName) {
 }
 
 function defaultInfo(folderName, categoryHint) {
-  const englishName = folderName
-    .replace(/[-_]+/g, ' ')
-    .replace(/[^\x00-\x7F]/g, '')
-    .trim()
-    .replace(/\b\w/g, char => char.toUpperCase()) || 'Jewelry Piece';
+  const nameZh = folderName.replace(/^\d+\s*[-_.、]?\s*/, '').trim();
+  const category = categoryHint || categoryFromName(folderName);
+  const categoryName = {
+    rings: 'Ring',
+    necklaces: 'Necklace',
+    earrings: 'Earrings',
+    bracelets: 'Bracelet',
+    other: 'Jewelry Piece'
+  }[category];
+  const englishParts = [];
+  const knownTerms = [
+    [/澳珀|澳宝/, 'Australian Opal'],
+    [/欧泊|欧珀|蛋白石/, 'Opal'],
+    [/中古|复古/, 'Vintage'],
+    [/18\s*k/i, '18K'],
+    [/黄金|金镶/, 'Gold']
+  ];
+  for (const [pattern, translation] of knownTerms) {
+    if (pattern.test(nameZh)) englishParts.push(translation);
+  }
+  const englishWords = nameZh
+    .replace(/[^\x00-\x7F]/g, ' ')
+    .match(/[a-z]+/gi) || [];
+  for (const word of englishWords) {
+    if (/^(ring|rings|necklace|necklaces|earring|earrings|bracelet|bracelets)$/i.test(word)) continue;
+    if (!englishParts.some(part => part.toLowerCase() === word.toLowerCase())) {
+      englishParts.push(word.replace(/\b\w/g, char => char.toUpperCase()));
+    }
+  }
+  if (!englishParts.some(part => part.toLowerCase() === categoryName.toLowerCase())) {
+    englishParts.push(categoryName);
+  }
 
   return {
-    name_en: englishName,
-    name_zh: folderName,
-    category: categoryHint || categoryFromName(folderName),
+    name_en: englishParts.join(' '),
+    name_zh: nameZh,
+    category,
     price: 'negotiated price',
     desc_en: 'Please contact us for details and availability.',
     desc_zh: '详情与库存情况请联系客服咨询。',
@@ -146,6 +185,8 @@ function copyProduct(product) {
     if (!info || typeof info !== 'object' || Array.isArray(info)) {
       throw new Error(`${infoPath} must contain a JSON object`);
     }
+  } else if (fs.existsSync(targetInfoPath)) {
+    info = JSON.parse(fs.readFileSync(targetInfoPath, 'utf8'));
   } else {
     info = defaultInfo(product.name, product.categoryHint);
   }
@@ -212,20 +253,27 @@ function syncProducts(products) {
     });
   }
   publish(changed);
-  if (changed.length) console.log(`已发布商品：${changed.join(', ')}`);
+  if (changed.length) log(`已发布商品：${changed.join(', ')}`);
 }
 
 function runOnce() {
   if (!fs.existsSync(SOURCE)) throw new Error(`找不到同步目录：${SOURCE}`);
-  syncProducts(listProducts());
+  const products = listProducts();
+  if (!products.length) {
+    log('没有发现包含图片或视频的商品子文件夹。');
+    return;
+  }
+  syncProducts(products);
 }
 
 function watch() {
   if (!fs.existsSync(SOURCE)) throw new Error(`找不到同步目录：${SOURCE}`);
   const observations = new Map();
   const processed = new Map();
-  console.log(`监视 Google Drive 目录：${SOURCE}`);
-  console.log('每件商品请单独放入一个子文件夹；文件稳定后会自动发布。');
+  log(`监视 Google Drive 目录：${SOURCE}`);
+  log(`发布日志：${LOG_FILE}`);
+  log(`每 ${POLL_MS / 1000} 秒检查一次；文件连续稳定 ${REQUIRED_STABLE_SCANS} 次后发布。`);
+  let lastError = '';
 
   const scan = () => {
     try {
@@ -242,12 +290,19 @@ function watch() {
           ready.push(product);
         }
       }
+      if (ready.length) {
+        log(`文件已稳定，准备同步：${ready.map(product => product.id).join(', ')}`);
+      }
       syncProducts(ready);
       for (const product of ready) {
         processed.set(product.source, fingerprint(product.source));
       }
+      if (lastError) log('上次同步错误已恢复。');
+      lastError = '';
     } catch (error) {
-      console.error(`Drive 自动发布失败：${error.message}`);
+      const message = error instanceof Error ? error.stack || error.message : String(error);
+      if (message !== lastError) log(`Drive 自动发布失败：${message}`);
+      lastError = message;
     }
   };
 

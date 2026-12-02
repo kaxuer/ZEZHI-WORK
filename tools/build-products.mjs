@@ -13,14 +13,17 @@ for (const dir of fs.existsSync(ROOT) ? fs.readdirSync(ROOT).sort(nat) : []) {
   let info = {}; if (files.includes('info.json')) info = JSON.parse(fs.readFileSync(path.join(d, 'info.json'), 'utf8'));
   for (const f of files) if (fs.statSync(path.join(d, f)).size > MAX) console.warn(`WARNING: ${d}/${f} is over 25MB - Cloudflare Pages will reject it. Compress it.`);
   const imgs = files.filter(f => IMG.test(f) && !POSTER.test(f));
-  const cover = imgs.find(f => /^cover\./i.test(f)) || imgs[0];
+  if (info.cover && !imgs.includes(info.cover)) throw new Error(`${d}/info.json names missing cover image: ${info.cover}`);
+  const cover = info.cover || imgs.find(f => /^cover\./i.test(f)) || imgs[0];
   const ordered = cover ? [cover, ...imgs.filter(f => f !== cover)] : [];
+  const productInfo = { ...info };
+  delete productInfo.cover;
   const videos = files.filter(f => VID.test(f)).map(f => {
     const base = f.replace(/\.[^.]+$/, ''), poster = files.find(x => x.startsWith(base + '.poster.'));
     return { src: url(ROOT, dir, f), ...(poster && { poster: url(ROOT, dir, poster) }) };
   });
   out.push({ id: dir, name_en: dir, name_zh: dir, category: 'other', price: 0, desc_en: '', desc_zh: '', material: '', origin: '', year: '', condition: '', featured: false,
-    ...info, image: ordered[0] ? url(ROOT, dir, ordered[0]) : '', images: ordered.map(f => url(ROOT, dir, f)), videos });
+    ...productInfo, image: ordered[0] ? url(ROOT, dir, ordered[0]) : '', images: ordered.map(f => url(ROOT, dir, f)), videos });
 }
 out.sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9));
 fs.mkdirSync('data', { recursive: true });
