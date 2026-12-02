@@ -139,6 +139,32 @@
   ]
  },
  {
+  "id": "product-78f46c53",
+  "name_en": "Jewelry Piece",
+  "name_zh": "吊坠",
+  "category": "necklaces",
+  "price": "negotiated price",
+  "desc_en": "Please contact us for details and availability.",
+  "desc_zh": "详情与库存情况请联系客服咨询。",
+  "material": "",
+  "origin": "",
+  "year": "",
+  "condition": "",
+  "featured": false,
+  "image": "collection/product-78f46c53/20260911_091234.jpg",
+  "images": [
+   "collection/product-78f46c53/20260911_091234.jpg",
+   "collection/product-78f46c53/20260911_091238.jpg",
+   "collection/product-78f46c53/20260911_091243.jpg",
+   "collection/product-78f46c53/20260911_091247.jpg",
+   "collection/product-78f46c53/20260911_091251.jpg",
+   "collection/product-78f46c53/mmexport1788771678554.jpg",
+   "collection/product-78f46c53/mmexport1788771680720.jpg",
+   "collection/product-78f46c53/mmexport1788771682912.jpg"
+  ],
+  "videos": []
+ },
+ {
   "id": "ring-001",
   "name_en": "Ruby ring",
   "name_zh": "红宝石戒指",
