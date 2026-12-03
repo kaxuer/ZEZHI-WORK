@@ -25,7 +25,7 @@
 
 ## 如何使用
 
-1. 直接用浏览器打开 `index.html` 即可预览全站
+1. 本地直接打开 HTML 可检查静态页面；无扩展名站内路由和商品详情页请在 Cloudflare Pages 预览或线上验证。
 2. 在线藏品通过 Google Drive 自动上架流程更新，详见下方说明。
 
 ## 网站访问统计（Plausible）
@@ -55,6 +55,8 @@
 ## 搜索引擎收录
 
 根目录提供 `robots.txt` 和 `sitemap.xml`，供搜索引擎发现公开页面和商品详情页。每次商品数据构建都会根据 `collection/` 下的商品目录自动更新 sitemap。发布后可将 `https://zezhi.work/sitemap.xml` 提交到 Google Search Console 等站长工具。
+商品详情页会同时生成在 `product/<商品ID>/index.html`，使用 `/product/<商品ID>/` 作为规范地址，并预置商品专属标题、描述、主图及 Open Graph 分享信息；新增或删除商品后由构建流程同步生成或清理页面。
+商品列表、站内导航和站点地图均使用 Cloudflare Pages 的无扩展名地址；本地直接以 `file://` 打开时不模拟这些线上路由。
 
 ## 技术说明
 
@@ -82,6 +84,7 @@ aether-jewels/
 ├── index.html            # 首页
 ├── collection.html       # 收藏列表
 ├── product.html          # 作品详情
+├── product/<商品ID>/     # 构建生成的商品详情页
 ├── about.html            # 关于我们
 ├── contact.html          # 联系咨询
 ├── privacy.html          # 隐私政策（中英双语）

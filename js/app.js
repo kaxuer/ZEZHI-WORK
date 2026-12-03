@@ -224,6 +224,10 @@ function formatPrice(price) {
   return t('price_on_request');
 }
 
+function encodeProductId(id) {
+  return encodeURIComponent(id).replace(/[!'()*]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
+}
+
 function setLanguage(lang) {
   currentLang = lang;
   localStorage.setItem('aether_lang', lang);
@@ -453,7 +457,7 @@ function renderProducts(filter = 'all') {
   grid.innerHTML = products.map(p => {
     const name = currentLang === 'zh' ? p.name_zh : p.name_en;
     return `
-      <div class="product-card" onclick="location.href='product.html?id=${p.id}'">
+      <div class="product-card" onclick="location.href='product/${encodeProductId(p.id)}/'">
         <div class="product-image">
           ${cardMedia(p, name)}
           ${p.featured ? `<span class="product-badge">${currentLang === 'zh' ? '精选' : 'Featured'}</span>` : ''}
@@ -472,7 +476,16 @@ function renderProducts(filter = 'all') {
 // ==================== Product Detail ====================
 function renderProductDetail() {
   const params = new URLSearchParams(window.location.search);
-  const id = params.get('id');
+  const pathMatch = window.location.pathname.match(/^\/product\/([^/]+)\/?$/);
+  let pathId = null;
+  if (pathMatch) {
+    try {
+      pathId = decodeURIComponent(pathMatch[1]);
+    } catch (error) {
+      console.error('Invalid product URL encoding', error);
+    }
+  }
+  const id = params.get('id') || pathId;
   if (!id) return;
   
   const products = getProducts();
@@ -503,7 +516,24 @@ function renderProductDetail() {
 
   document.title = `${name} | Aether Jewels`;
   const metaDesc = document.querySelector('meta[name="description"]');
-  if (metaDesc && desc && desc !== '...') metaDesc.setAttribute('content', String(desc).replace(/\s+/g, ' ').slice(0, 160));
+  const summary = desc && desc !== '...'
+    ? String(desc).replace(/\s+/g, ' ').slice(0, 160)
+    : currentLang === 'zh'
+      ? `查看${name}的照片和藏品详情。`
+      : `View photos and details of ${name} in the Aether Jewels collection.`;
+  if (metaDesc) metaDesc.setAttribute('content', summary);
+  const productUrl = `https://zezhi.work/product/${encodeProductId(id)}/`;
+  document.querySelector('link[rel="canonical"]')?.setAttribute('href', productUrl);
+  document.querySelector('meta[property="og:title"]')?.setAttribute('content', document.title);
+  document.querySelector('meta[property="og:description"]')?.setAttribute('content', summary);
+  document.querySelector('meta[property="og:url"]')?.setAttribute('content', productUrl);
+  if (p.image) {
+    const imageUrl = new URL(p.image, 'https://zezhi.work/').href;
+    document.querySelector('meta[property="og:image"]')?.setAttribute('content', imageUrl);
+    document.querySelector('meta[name="twitter:image"]')?.setAttribute('content', imageUrl);
+  }
+  document.querySelector('meta[name="twitter:title"]')?.setAttribute('content', document.title);
+  document.querySelector('meta[name="twitter:description"]')?.setAttribute('content', summary);
 
   trackProductView(p);
 
@@ -540,7 +570,7 @@ function renderProductDetail() {
         <p class="product-desc">${desc}</p>
         <div class="product-actions">
           <button class="btn btn-filled" onclick="addToCart('${p.id}')">${t('add_to_inquiry')}</button>
-          <a href="contact.html" class="btn">${t('nav_contact')}</a>
+          <a href="contact" class="btn">${t('nav_contact')}</a>
         </div>
         <p class="pay-note" data-i18n="pay_note">${t('pay_note')}</p>
       </div>

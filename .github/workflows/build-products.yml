@@ -1,8 +1,8 @@
-name: Build products.json
+name: Build product pages and sitemap
 on:
   workflow_dispatch:
   push:
-    paths: ['collection/**']
+    paths: ['collection/**', 'product.html', 'tools/build-products.mjs']
 permissions:
   contents: write
 jobs:
@@ -16,5 +16,6 @@ jobs:
       - run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add data/products.json sitemap.xml
+          git add data/products.json sitemap.xml .generated-product-pages.json
+          if [ -d product ]; then git add -A product; fi
           git diff --cached --quiet || (git commit -m "Update products.json" && git push)

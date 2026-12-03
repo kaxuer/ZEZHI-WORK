@@ -149,7 +149,7 @@ function copyProduct(product) {
 function publish(productIds) {
   if (productIds.length) {
     runGit(['add', '--', ...productIds.map(id => path.posix.join('collection', id)),
-      'data/products.json', 'sitemap.xml']);
+      'data/products.json', 'sitemap.xml', '.generated-product-pages.json', 'product']);
 
     const staged = spawnSync('git', ['diff', '--cached', '--quiet'], { cwd: ROOT });
     if (staged.status === 1) {
