@@ -28,7 +28,7 @@ for (const dir of fs.existsSync(ROOT) ? fs.readdirSync(ROOT).sort(nat) : []) {
 out.sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9));
 fs.mkdirSync('data', { recursive: true });
 fs.writeFileSync('data/products.json', JSON.stringify(out, null, 1));
-const pages = ['', 'collection.html', 'about.html', 'contact.html'];
+const pages = ['', 'collection.html', 'about.html', 'contact.html', 'privacy.html', 'terms.html'];
 const sitemapUrls = [
   ...pages.map(page => `https://zezhi.work/${page}`),
   ...out.map(product => `https://zezhi.work/product.html?id=${encodeURIComponent(product.id)}`)

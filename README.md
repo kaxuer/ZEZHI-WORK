@@ -45,7 +45,7 @@
 
 电脑端 Google Drive 同步到本机后，可由 `tools/sync-drive-products.mjs` 将新商品同步到 `collection/`，生成商品数据并推送到 GitHub；GitHub Actions 随后构建商品数据，Cloudflare Pages 自动部署。
 
-- 默认监视目录：`C:\Users\XUXUG\Desktop\同步网站资料`；可用环境变量 `DRIVE_PRODUCTS_DIR` 指定其他目录。
+- 默认监视目录：当前 Windows 用户桌面上的 `同步网站资料` 文件夹；可用环境变量 `DRIVE_PRODUCTS_DIR` 指定其他目录。
 - **每件商品单独建一个子文件夹**，把该商品的照片放进去。可以直接建在同步目录下并在名称中写类别（如 `项链-绿色吊坠`），也可以先建 `项链`、`吊坠`、`戒指` 等分类文件夹，再在分类文件夹内为每件商品各建一个子文件夹。分类文件夹里直接放的照片不会单独上架，避免把分类目录误识别为商品。
 - 媒体会按 Drive 商品文件夹同步：只有在源文件夹中仍有媒体并完成稳定检查后，网站才会清理不再存在于源文件夹中的旧照片/视频；文件夹清空期间网站旧媒体会暂时保留。源 `info.json` 不存在时保留已发布资料，有新的 `info.json` 时再同步更新。
 - 可在商品文件夹中添加 `info.json` 覆盖名称、分类、价格和描述；也可用 `"cover":"照片文件名.jpg"` 指定封面。未填写的字段会根据文件夹名补充中英文名称、分类、宝石、克拉重量、已识别的产地、年代及镶嵌材质；生成的说明会注明这些信息来自文件夹名、未经独立核实。系统不会据此猜测未标出的产地、确切年代、成色或价格。
@@ -79,15 +79,27 @@
 
 ```
 aether-jewels/
-├── index.html          # 首页
-├── collection.html     # 收藏列表
-├── product.html        # 作品详情
-├── about.html          # 关于我们
-├── contact.html        # 联系咨询
-├── css/style.css       # 全站样式
-├── js/app.js           # 核心逻辑（i18n + 商品 + 购物车）
-└── README.md
+├── index.html            # 首页
+├── collection.html       # 收藏列表
+├── product.html          # 作品详情
+├── about.html            # 关于我们
+├── contact.html          # 联系咨询
+├── privacy.html          # 隐私政策（中英双语）
+├── terms.html            # 服务条款（中英双语）
+├── favicon.svg           # 网站图标
+├── robots.txt / sitemap.xml
+├── css/style.css         # 全站样式
+├── js/app.js             # 核心逻辑（i18n + 商品 + 咨询清单）
+├── data/products.json    # 商品数据（由脚本自动生成）
+├── collection/           # 每件藏品一个文件夹（照片、视频、info.json）
+├── tools/                # 构建与 Drive 同步脚本及测试
+├── .github/workflows/    # GitHub Actions：自动生成商品数据
+└── README.md / README-video.md
 ```
+
+## 法律页面
+
+`privacy.html`（隐私政策）与 `terms.html`（服务条款）为中英双语，内容依据网站当前实际使用的服务编写：Web3Forms、Plausible、Cloudflare、Google Fonts 以及 Unsplash 图片。若以后增加或更换这些服务，请同步修改隐私政策。
 
 ## 自定义
 

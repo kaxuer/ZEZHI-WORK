@@ -91,6 +91,8 @@ const translations = {
     form_email: "Email Address",
     form_message: "Your Message",
     form_submit: "Send Inquiry",
+    form_success: "Thank you. We will respond within 24 hours.",
+    form_error: "Sorry, your message could not be sent. Please email us directly at xuxuguang998@gmail.com.",
     contact_email_label: "Email",
     contact_location_label: "Location",
     contact_hours_label: "By Appointment",
@@ -106,7 +108,7 @@ const translations = {
     footer_legal: "Legal",
     footer_appointments: "Private Appointments",
     footer_shipping: "Worldwide Shipping",
-    footer_authentication: "Authentication",
+    footer_authentication: "Verification Notes",
     footer_privacy: "Privacy Policy",
     footer_terms: "Terms of Service",
     footer_languages: "EN / 中文",
@@ -170,6 +172,8 @@ const translations = {
     form_email: "电子邮箱",
     form_message: "留言内容",
     form_submit: "发送咨询",
+    form_success: "感谢您的留言，我们将在24小时内回复。",
+    form_error: "抱歉，消息发送失败。请直接发送邮件至 xuxuguang998@gmail.com。",
     contact_email_label: "邮箱",
     contact_location_label: "位置",
     contact_hours_label: "需预约",
@@ -184,7 +188,7 @@ const translations = {
     footer_legal: "法律",
     footer_appointments: "私人预约",
     footer_shipping: "全球配送",
-    footer_authentication: "藏品鉴定",
+    footer_authentication: "鉴定说明",
     footer_privacy: "隐私政策",
     footer_terms: "服务条款",
     footer_languages: "英文 / 中文",
@@ -497,6 +501,10 @@ function renderProductDetail() {
   const container = document.querySelector('.product-detail-content');
   if (!container) return;
 
+  document.title = `${name} | Aether Jewels`;
+  const metaDesc = document.querySelector('meta[name="description"]');
+  if (metaDesc && desc && desc !== '...') metaDesc.setAttribute('content', String(desc).replace(/\s+/g, ' ').slice(0, 160));
+
   trackProductView(p);
 
   // Media: photos + videos (videos may be "file.mp4" or {src, poster})
@@ -563,6 +571,7 @@ function showMedia(type, i, el) {
 // ==================== Init ====================
 document.addEventListener('DOMContentLoaded', async () => {
   initAnalytics();
+  document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
 
   try {
     const r = await fetch('data/products.json', { cache: 'no-cache' });

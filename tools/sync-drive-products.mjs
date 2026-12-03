@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import os from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -7,7 +8,7 @@ import { defaultInfo, mergeProductInfo } from './product-folder-info.mjs';
 import { isProductMediaFile, syncProductMedia } from './product-media.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
-const SOURCE = process.env.DRIVE_PRODUCTS_DIR || 'C:\\Users\\XUXUG\\Desktop\\同步网站资料';
+const SOURCE = process.env.DRIVE_PRODUCTS_DIR || path.join(os.homedir(), 'Desktop', '同步网站资料');
 const COLLECTION = path.join(ROOT, 'collection');
 const LOG_FILE = path.join(
   process.env.LOCALAPPDATA || process.env.TEMP || ROOT,
