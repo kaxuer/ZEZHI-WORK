@@ -136,6 +136,8 @@ export function mergeProductInfo(inferredInfo, providedInfo) {
       merged.material_en = inferredInfo.material_en;
       merged.material_zh = inferredInfo.material_zh;
     }
+    merged.weight_en = inferredInfo.weight_en;
+    merged.weight_zh = inferredInfo.weight_zh;
     merged.desc_en = inferredInfo.desc_en;
     merged.desc_zh = inferredInfo.desc_zh;
   }
@@ -194,7 +196,7 @@ export function defaultInfo(folderName, categoryHint) {
     ...details.gemstones.map(gem => `Gemstone: ${gem.en}`),
     ...details.carats.map(carat =>
       `Weight: ${carat} carat${Number(carat) === 1 ? '' : 's'}`),
-    ...details.grams.map(gram => `Weight: ${gram} grams`),
+    ...details.grams.map(gram => `Item weight: ${gram} grams`),
     ...(details.origin ? [`Origin: ${details.origin.en}`] : []),
     ...(details.brand ? [`Brand: ${details.brand.en}`] : []),
     ...(details.period ? [`Period: ${details.period.en}`] : []),
@@ -206,7 +208,7 @@ export function defaultInfo(folderName, categoryHint) {
   const folderLabelsZh = [
     ...details.gemstones.map(gem => `宝石：${gem.zh}`),
     ...details.carats.map(carat => `重量：${carat}克拉`),
-    ...details.grams.map(gram => `重量：${gram}克`),
+    ...details.grams.map(gram => `整件重量：${gram}克`),
     ...(details.origin ? [`产地：${details.origin.zh}`] : []),
     ...(details.brand ? [`品牌：${details.brand.zh}`] : []),
     ...(details.period ? [`年代：${details.period.zh}`] : []),
@@ -245,7 +247,7 @@ export function defaultInfo(folderName, categoryHint) {
         ? `Gemstones (${details.gemstones.map(gem => gem.en).join(', ')}): `
         : '';
     return `${gemstone}${carat} carat${Number(carat) === 1 ? '' : 's'}`;
-  }).concat(details.grams.map(gram => `${gram} grams`)).join('; ');
+  }).join('; ');
   const weightZh = details.carats.map(carat => {
     const gemstone = details.gemstones.length === 1
       ? `${details.gemstones[0].zh}：`
@@ -253,7 +255,9 @@ export function defaultInfo(folderName, categoryHint) {
         ? `宝石：${details.gemstones.map(gem => gem.zh).join('、')}：`
         : '';
     return `${gemstone}${carat}克拉`;
-  }).concat(details.grams.map(gram => `${gram}克`)).join('；');
+  }).join('；');
+  const itemWeightEn = details.grams.map(gram => `${gram} grams`).join('; ');
+  const itemWeightZh = details.grams.map(gram => `${gram}克`).join('；');
   const descEn = folderLabelsEn.length
     ? `Folder-name labels: ${folderLabelsEn.join('; ')}. These details are based on the folder name and have not been independently verified. Please confirm price, condition and availability with us.`
     : 'Specific gemstone, material, period, condition and price have not been confirmed. Please contact us for details and availability.';
@@ -276,6 +280,10 @@ export function defaultInfo(folderName, categoryHint) {
     material_zh: materialZh,
     weight_en: weightEn,
     weight_zh: weightZh,
+    ...(details.grams.length ? {
+      item_weight_en: itemWeightEn,
+      item_weight_zh: itemWeightZh
+    } : {}),
     origin: details.origin
       ? `${details.origin.zh} (${details.origin.en}; folder-name label)`
       : '',

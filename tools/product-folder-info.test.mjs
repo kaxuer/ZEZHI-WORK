@@ -47,13 +47,24 @@ test('extracts country, brand, silver purity, decade and item weight', () => {
   assert.equal(info.origin_zh, '意大利');
   assert.equal(info.material_en, '925 Silver');
   assert.equal(info.material_zh, '925银');
-  assert.equal(info.weight_en, '46 grams');
-  assert.equal(info.weight_zh, '46克');
+  assert.equal(info.weight_en, '');
+  assert.equal(info.weight_zh, '');
+  assert.equal(info.item_weight_en, '46 grams');
+  assert.equal(info.item_weight_zh, '46克');
   assert.equal(info.year_en, '1990s');
   assert.equal(info.year_zh, '1990年代');
-  assert.match(info.desc_zh, /重量：46克；产地：意大利；品牌：蒂芙尼；年代：1990年代；材质：925银/);
-  assert.match(info.desc_en, /Weight: 46 grams; Origin: Italy; Brand: Tiffany & Co.; Period: 1990s; Material: 925 Silver/);
+  assert.match(info.desc_zh, /整件重量：46克；产地：意大利；品牌：蒂芙尼；年代：1990年代；材质：925银/);
+  assert.match(info.desc_en, /Item weight: 46 grams; Origin: Italy; Brand: Tiffany & Co.; Period: 1990s; Material: 925 Silver/);
   assert.match(info.desc_zh, /尚未独立核实/);
+});
+
+test('keeps gemstone carats separate from total item weight', () => {
+  const info = defaultInfo('钻石1克拉18K金戒指5克', 'rings');
+
+  assert.equal(info.weight_en, 'Diamond: 1 carat');
+  assert.equal(info.weight_zh, '钻石：1克拉');
+  assert.equal(info.item_weight_en, '5 grams');
+  assert.equal(info.item_weight_zh, '5克');
 });
 
 test('does not make up collectible details that are absent from the folder name', () => {
@@ -145,7 +156,8 @@ test('refreshes generated silver details when a folder label reveals its purity'
   assert.equal(info.material_en, '925 Silver');
   assert.equal(info.material_zh, '925银');
   assert.equal(info.brand_en, 'Tiffany & Co.');
-  assert.equal(info.weight_zh, '46克');
+  assert.equal(info.weight_zh, '');
+  assert.equal(info.item_weight_zh, '46克');
   assert.equal(info.origin_zh, '意大利');
   assert.equal(info.year_zh, '1990年代');
 });
@@ -175,5 +187,6 @@ test('upgrades generated generic details when the folder name contains new label
   assert.equal(info.desc_zh, inferred.desc_zh);
   assert.equal(info.brand_zh, '蒂芙尼');
   assert.equal(info.material_zh, '925银');
-  assert.equal(info.weight_zh, '46克');
+  assert.equal(info.weight_zh, '');
+  assert.equal(info.item_weight_zh, '46克');
 });

@@ -79,7 +79,8 @@ const translations = {
     view_details: "View Details",
     price_on_request: "Price upon request",
     brand: "Brand",
-    weight: "Weight",
+    weight: "Gemstone weight",
+    item_weight: "Item weight",
     material: "Material",
     origin: "Origin",
     year: "Period",
@@ -162,7 +163,8 @@ const translations = {
     view_details: "查看详情",
     price_on_request: "价格面议",
     brand: "品牌",
-    weight: "重量",
+    weight: "宝石重量",
+    item_weight: "整件重量",
     material: "材质",
     origin: "产地",
     year: "年代",
@@ -506,6 +508,9 @@ function renderProductDetail() {
   const weight = currentLang === 'zh'
     ? p.weight_zh || p.weight_en
     : p.weight_en || p.weight_zh;
+  const itemWeight = currentLang === 'zh'
+    ? p.item_weight_zh || p.item_weight_en
+    : p.item_weight_en || p.item_weight_zh;
   const material = currentLang === 'zh'
     ? p.material_zh || p.material
     : p.material_en || p.material;
@@ -568,6 +573,7 @@ function renderProductDetail() {
         <div class="product-meta">
           ${brand ? `<div class="meta-row"><span>${t('brand')}</span><span>${brand}</span></div>` : ''}
           ${weight ? `<div class="meta-row"><span>${t('weight')}</span><span>${weight}</span></div>` : ''}
+          ${itemWeight ? `<div class="meta-row"><span>${t('item_weight')}</span><span>${itemWeight}</span></div>` : ''}
           <div class="meta-row"><span>${t('material')}</span><span>${material}</span></div>
           <div class="meta-row"><span>${t('origin')}</span><span>${origin}</span></div>
           <div class="meta-row"><span>${t('year')}</span><span>${year}</span></div>
