@@ -37,6 +37,25 @@ test('extracts carat, gemstone and silver labels from a classified folder name',
   assert.equal(info.price, 'negotiated price');
 });
 
+test('extracts country, brand, silver purity, decade and item weight', () => {
+  const info = defaultInfo('意大利蒂芙尼925银上世纪九十年代46克手镯', 'bracelets');
+
+  assert.equal(info.name_en, 'Italy Tiffany & Co. 1990s 46 g 925 Silver Bracelet');
+  assert.equal(info.brand_en, 'Tiffany & Co.');
+  assert.equal(info.brand_zh, '蒂芙尼');
+  assert.equal(info.origin_en, 'Italy');
+  assert.equal(info.origin_zh, '意大利');
+  assert.equal(info.material_en, '925 Silver');
+  assert.equal(info.material_zh, '925银');
+  assert.equal(info.weight_en, '46 grams');
+  assert.equal(info.weight_zh, '46克');
+  assert.equal(info.year_en, '1990s');
+  assert.equal(info.year_zh, '1990年代');
+  assert.match(info.desc_zh, /重量：46克；产地：意大利；品牌：蒂芙尼；年代：1990年代；材质：925银/);
+  assert.match(info.desc_en, /Weight: 46 grams; Origin: Italy; Brand: Tiffany & Co.; Period: 1990s; Material: 925 Silver/);
+  assert.match(info.desc_zh, /尚未独立核实/);
+});
+
 test('does not make up collectible details that are absent from the folder name', () => {
   const info = defaultInfo('手作饰品', 'earrings');
 
@@ -107,4 +126,54 @@ test('refreshes previously generated details when new folder-name fields are rec
   assert.equal(info.origin, '潘杰希尔 (Panjshir; folder-name label)');
   assert.equal(info.year, '中古年代 (Vintage period; folder-name label)');
   assert.equal(info.weight_en, 'Emerald: 2 carats');
+});
+
+test('refreshes generated silver details when a folder label reveals its purity', () => {
+  const inferred = defaultInfo('意大利蒂芙尼925银上世纪九十年代46克手镯', 'bracelets');
+  const info = mergeProductInfo(inferred, {
+    name_en: 'Silver Bracelet',
+    name_zh: '意大利蒂芙尼925银上世纪九十年代46克手镯',
+    desc_en: 'Folder-name labels: Material: Silver. These details are based on the folder name and have not been independently verified.',
+    desc_zh: '文件夹名称标注：材质：银。以上信息仅依据文件夹名称整理，尚未独立核实。',
+    material: '银 (Silver) (folder-name label; unverified)',
+    material_en: 'Silver',
+    material_zh: '银'
+  });
+
+  assert.equal(info.name_en, inferred.name_en);
+  assert.equal(info.material, inferred.material);
+  assert.equal(info.material_en, '925 Silver');
+  assert.equal(info.material_zh, '925银');
+  assert.equal(info.brand_en, 'Tiffany & Co.');
+  assert.equal(info.weight_zh, '46克');
+  assert.equal(info.origin_zh, '意大利');
+  assert.equal(info.year_zh, '1990年代');
+});
+
+test('upgrades generated generic details when the folder name contains new labels', () => {
+  const inferred = defaultInfo('意大利蒂芙尼925银上世纪九十年代46克手镯', 'bracelets');
+  const info = mergeProductInfo(inferred, {
+    name_en: 'Bracelet',
+    name_zh: '意大利蒂芙尼925银上世纪九十年代46克手镯',
+    desc_en: 'Specific gemstone, material, period, condition and price have not been confirmed. Please contact us for details and availability.',
+    desc_zh: '宝石、材质、年代、成色与价格尚未确认，详情与库存情况请联系客服咨询。',
+    material: '',
+    material_en: '',
+    material_zh: '',
+    weight_en: '',
+    weight_zh: '',
+    origin: '',
+    origin_en: '',
+    origin_zh: '',
+    year: '',
+    year_en: '',
+    year_zh: ''
+  });
+
+  assert.equal(info.name_en, inferred.name_en);
+  assert.equal(info.desc_en, inferred.desc_en);
+  assert.equal(info.desc_zh, inferred.desc_zh);
+  assert.equal(info.brand_zh, '蒂芙尼');
+  assert.equal(info.material_zh, '925银');
+  assert.equal(info.weight_zh, '46克');
 });
