@@ -19,6 +19,6 @@ test('public site has no client-side admin login or product editor', () => {
   assert.match(robots, /^Disallow: \/admin\.html$/m);
   for (const page of publicPages) {
     const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
-    assert.match(html, /<script src="js\/app\.js\?v=[^"]+"><\/script>/);
+    assert.match(html, /<script type="module" src="js\/app\.js\?v=[^"]+"><\/script>/);
   }
 });

@@ -15,7 +15,8 @@
 - 收藏页：分类筛选（戒指 / 项链 / 耳饰 / 手镯 / 其他）
 - 作品详情页：大图、材质、产地、年代、成色、描述
 - 咨询清单（类似购物车，适合高价值收藏品）
-- 联系页：预约与询盘表单
+- 联系页：作品咨询、私人鉴赏与保留订金
+- 保留订金：已标价作品为美元标价的 10%。银行卡走 Stripe 测试结账；USDT 在配置收款地址后给出转账说明。订金不完成交易，未获渠道确认前不会显示为已支付。
 - 完整中英双语切换（记住用户选择）
 
 ### 藏品管理
@@ -72,7 +73,7 @@
 1. **后端**：Node.js + Express / NestJS 或 Next.js
 2. **数据库**：MongoDB / PostgreSQL 存储商品
 3. **图片存储**：Cloudinary / AWS S3 / 阿里云 OSS
-4. **支付**：Stripe（欧美）+ 加密货币选项
+4. **支付**：见下方「咨询、鉴赏与订金」。银行卡为 Stripe，数字资产为 USDT。第三方托管仅书面安排，网站不代收。
 5. **邮件通知**：Resend / SendGrid 处理询盘
 6. **CMS 备选**：Strapi / Sanity / Shopify（如果走电商）
 7. **域名与托管**：Vercel / Netlify / Cloudflare Pages
@@ -99,6 +100,32 @@ aether-jewels/
 ├── .github/workflows/    # GitHub Actions：自动生成商品数据
 └── README.md / README-video.md
 ```
+
+## 咨询、鉴赏与订金
+
+从作品页可以发起咨询、私人鉴赏或保留订金。咨询清单中的「申请私人鉴赏」会把已选作品带到联系页。价格面议的作品不能在线支付订金。
+
+本地预览付款与表单接口：
+
+```
+INQUIRY_DELIVERY=dry-run node tools/dev-server.mjs
+```
+
+然后打开 `http://127.0.0.1:4173`。`dry-run` 只在本机记录请求，不会把邮件发给工作室，也不会把订金标成已支付。
+
+Cloudflare Pages 会使用 `functions/api/[[path]].js`。上线前在 Pages 环境变量中设置下列名称（不要把真实密钥写入仓库）：
+
+| 变量 | 作用 | 未设置时 |
+| --- | --- | --- |
+| `WEB3FORMS_ACCESS_KEY` | 把咨询、鉴赏和订金请求寄到工作室邮箱。联系页里已有的公开 access key 可填入此变量。 | 接口接受请求但不发信 |
+| `STRIPE_SECRET_KEY` | Stripe **测试**密钥，须以 `sk_test_` 开头，用于创建银行卡订金结账并在返回页核对 `payment_status`。 | 银行卡通道不可用 |
+| `STRIPE_WEBHOOK_SECRET` | 校验 Stripe `checkout.session.completed` 签名。 | 结账可以开始，异步回调无法确认 |
+| `USDT_NETWORK` | `TRC20`、`ERC20` 或 `BEP20` | USDT 通道不可用 |
+| `USDT_RECEIVE_ADDRESS` | 与网络匹配的收款地址 | USDT 通道不可用 |
+
+`STRIPE_ALLOW_LIVE=true` 才会接受 `sk_live_` 密钥。默认拒绝正式密钥，避免未准备好时真实扣款。
+
+条款中提到的第三方托管没有服务商、账户或接口，网站不提供托管支付。PayPal 与银行转账未出现在代码或配置中。
 
 ## 法律页面
 
