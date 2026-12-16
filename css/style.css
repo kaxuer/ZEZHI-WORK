@@ -607,6 +607,75 @@ img {
   resize: vertical;
 }
 
+.contact-form .choice-row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.contact-form label.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  text-transform: none;
+  letter-spacing: 0.04em;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.contact-form .choice input {
+  width: auto;
+  accent-color: var(--gold);
+}
+
+.inquiry-piece {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.inquiry-piece div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.inquiry-piece span,
+.field-note {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.request-result,
+#formError {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  white-space: pre-wrap;
+  line-height: 1.7;
+}
+
+#formError {
+  border-color: #b55;
+  color: #b55;
+}
+
+#paymentState {
+  max-width: 720px;
+  margin: 48px auto 0;
+  padding: 32px;
+  border: 1px solid var(--border);
+  white-space: pre-wrap;
+  line-height: 1.7;
+}
+
 .contact-info h3 {
   font-size: 28px;
   margin-bottom: 24px;
@@ -986,6 +1055,11 @@ img {
   .cart-sidebar {
     width: 100%;
     right: -100%;
+  }
+
+  .inquiry-piece {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   .footer-bottom {

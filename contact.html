@@ -60,29 +60,80 @@
     <div class="container">
       <div class="contact-grid">
         <div class="contact-form">
-          <form id="inquiryForm" action="https://api.web3forms.com/submit" method="POST" onsubmit="handleForm(event)">
+          <form id="inquiryForm" action="https://api.web3forms.com/submit" method="POST">
             <input type="hidden" name="access_key" value="23127258-a1bf-450d-8025-d3e1c0bf6a3a">
             <input type="hidden" name="subject" value="New inquiry from zezhi.work">
             <input type="hidden" name="from_name" value="Aether Jewels Website">
             <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off">
             <div class="form-group">
-              <label data-i18n="form_name">Full Name</label>
-              <input type="text" name="name" required>
+              <label for="inquiryIntent" data-i18n="form_intent">Request</label>
+              <select id="inquiryIntent" name="intent">
+                <option value="inquiry" data-i18n="intent_inquiry">Inquiry</option>
+                <option value="viewing" data-i18n="intent_viewing">Private viewing</option>
+                <option value="deposit" data-i18n="intent_deposit">Holding deposit</option>
+              </select>
             </div>
             <div class="form-group">
-              <label data-i18n="form_email">Email Address</label>
-              <input type="email" name="email" required>
+              <label data-i18n="form_pieces">Pieces in this request</label>
+              <div id="inquiryPieces"></div>
             </div>
             <div class="form-group">
-              <label data-i18n="form_message">Your Message</label>
-              <textarea name="message" required data-i18n-placeholder="form_message"></textarea>
+              <label for="inquiryName" data-i18n="form_name">Full Name</label>
+              <input id="inquiryName" type="text" name="name" required autocomplete="name">
+            </div>
+            <div class="form-group">
+              <label for="inquiryEmail" data-i18n="form_email">Email Address</label>
+              <input id="inquiryEmail" type="email" name="email" required autocomplete="email">
+            </div>
+            <div id="viewingFields" hidden>
+              <div class="form-group">
+                <label for="viewingFormat" data-i18n="viewing_format">Viewing</label>
+                <select id="viewingFormat" name="viewingFormat">
+                  <option value="video" data-i18n="viewing_video">Video consultation</option>
+                  <option value="appointment" data-i18n="viewing_appointment">Private appointment</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="viewingWindow" data-i18n="viewing_window">Preferred time</label>
+                <input id="viewingWindow" type="text" name="viewingWindow" autocomplete="off">
+              </div>
+              <div class="form-group">
+                <label for="viewingTimezone" data-i18n="viewing_timezone">Time zone</label>
+                <input id="viewingTimezone" type="text" name="viewingTimezone" autocomplete="off">
+              </div>
+            </div>
+            <div id="depositFields" hidden>
+              <p class="field-note" data-i18n="deposit_rate_note">A holding deposit is 10 percent of the listed US dollar price. It does not complete the sale.</p>
+              <div class="form-group">
+                <label data-i18n="deposit_channel">Deposit method</label>
+                <div class="choice-row">
+                  <label class="choice"><input type="radio" name="channel" value="stripe" checked> <span data-i18n="channel_card">Card via Stripe</span></label>
+                  <label class="choice"><input type="radio" name="channel" value="usdt"> <span data-i18n="channel_usdt">USDT</span></label>
+                </div>
+              </div>
+              <p id="depositQuote" class="field-note"></p>
+              <pre id="channelStatus" class="field-note"></pre>
+            </div>
+            <div class="form-group">
+              <label for="inquiryMessage" data-i18n="form_message">Your Message</label>
+              <textarea id="inquiryMessage" name="message" data-i18n-placeholder="form_message"></textarea>
             </div>
             <button type="submit" class="btn btn-filled" data-i18n="form_submit">Send Inquiry</button>
           </form>
+          <div id="requestResult" class="request-result" hidden></div>
+          <form id="usdtReport" hidden>
+            <div class="form-group">
+              <label for="txHash">Transaction hash</label>
+              <input id="txHash" name="txHash" type="text" autocomplete="off" spellcheck="false">
+              <input type="hidden" name="reference" value="">
+            </div>
+            <button type="submit" class="btn">Report transfer</button>
+          </form>
+          <div id="usdtReportResult" class="request-result" hidden></div>
           <div id="formSuccess" data-i18n="form_success" style="display:none;margin-top:24px;padding:20px;border:1px solid var(--gold);color:var(--gold);">
             Thank you. We will respond within 24 hours.
           </div>
-          <div id="formError" data-i18n="form_error" style="display:none;margin-top:24px;padding:20px;border:1px solid #b55;color:#b55;">
+          <div id="formError" data-i18n="form_error" hidden>
             Sorry, your message could not be sent. Please email us directly at xuxuguang998@gmail.com.
           </div>
         </div>
@@ -115,7 +166,7 @@
           <div class="contact-item">
             <div>
               <strong data-i18n="contact_pay_label">Payment</strong>
-              <p data-i18n="contact_pay_text">USDT accepted<br>Details provided after inquiry</p>
+              <p data-i18n="contact_pay_text">Card deposits through Stripe, or USDT, after a holding-deposit request. A deposit does not complete the sale.</p>
             </div>
           </div>
           <div class="contact-item">
@@ -127,9 +178,9 @@
           <div style="margin-top:40px;">
             <h4 data-i18n="contact_payment_process_title" style="margin:0 0 12px;color:var(--gold);font-size:14px;letter-spacing:0.08em;text-transform:uppercase;">Payment &amp; Transaction Process</h4>
             <p data-i18n="contact_payment_process" style="font-size:14px;line-height:1.8;">
-              Before payment, we will provide written order terms identifying the piece, agreed price and currency, shipping, taxes, delivery arrangements, and accepted payment methods.<br><br>
-              If digital-asset payment is available for the order, the written instructions will specify the asset, blockchain network, amount, and receiving address. Please verify the order and payment details using the contact information published on this website before sending funds. On-chain transfers are generally irreversible.<br><br>
-              If third-party escrow is available for the order, we will disclose the provider, fees, release conditions, and dispute process in writing before payment. Any independent inspection or gemological report will be confirmed in writing for the specific piece.
+              A holding deposit is 10 percent of a listed US dollar price. It does not complete the sale. Written order terms still identify the piece, price, currency, shipping, taxes, and delivery before a sale.<br><br>
+              Card deposits are taken through Stripe. The site confirms a card deposit only when Stripe reports it as paid. USDT deposits show the asset, network, amount, and receiving address after the request, and only when that address is configured. Please verify those details with the contacts on this website before sending funds. On-chain transfers are generally irreversible. A transaction hash alone is not confirmation.<br><br>
+              Third-party escrow is not processed on this site. If escrow is used, the provider, fees, release conditions, and dispute process are agreed in writing.
             </p>
           </div>
         </div>
@@ -191,36 +242,6 @@
     </div>
   </div>
 
-  <script src="js/app.js?v=20261203"></script>
-  <script>
-    async function handleForm(e) {
-      e.preventDefault();
-      var form = e.target;
-      var btn = form.querySelector('button[type="submit"]');
-      var okBox = document.getElementById('formSuccess');
-      var errBox = document.getElementById('formError');
-      var label = btn.textContent;
-      btn.disabled = true;
-      btn.textContent = '...';
-      errBox.style.display = 'none';
-      try {
-        var res = await fetch('https://api.web3forms.com/submit', {
-          method: 'POST',
-          body: new FormData(form)
-        });
-        var data = await res.json();
-        if (data.success) {
-          form.style.display = 'none';
-          okBox.style.display = 'block';
-        } else {
-          throw new Error(data.message || 'send failed');
-        }
-      } catch (err) {
-        errBox.style.display = 'block';
-        btn.disabled = false;
-        btn.textContent = label;
-      }
-    }
-  </script>
+  <script type="module" src="js/app.js?v=20261215"></script>
 </body>
 </html>

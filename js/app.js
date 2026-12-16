@@ -1,4 +1,6 @@
 /* Aether Jewels - Main Application Script */
+import { pieceInquiryActions } from './inquiry-core.mjs';
+import { initInquiryPage, initPaymentPage } from './inquiry-ui.mjs';
 
 const PLAUSIBLE_DOMAIN = 'zezhi.work';
 let trackedProductViewId = null;
@@ -99,10 +101,49 @@ const translations = {
     contact_location_label: "Location",
     contact_hours_label: "By Appointment",
     contact_pay_label: "Payment",
-    contact_pay_text: "Accepted payment methods and terms are confirmed in writing before payment.",
+    contact_pay_text: "Card deposits through Stripe, or USDT, after a holding-deposit request. A deposit does not complete the sale.",
     contact_payment_process_title: "Payment & Transaction Process",
-    contact_payment_process: "Before payment, we will provide written order terms identifying the piece, agreed price and currency, shipping, taxes, delivery arrangements, and accepted payment methods.<br><br>If digital-asset payment is available for the order, the written instructions will specify the asset, blockchain network, amount, and receiving address. Please verify the order and payment details using the contact information published on this website before sending funds. On-chain transfers are generally irreversible.<br><br>If third-party escrow is available for the order, we will disclose the provider, fees, release conditions, and dispute process in writing before payment. Any independent inspection or gemological report will be confirmed in writing for the specific piece.",
-    pay_note: "Payment methods and order terms will be confirmed in writing before payment. If digital-asset payment is available, the written instructions will specify the asset, network, amount, and receiving address. Please verify the details using the contact information on this website before sending funds. On-chain transfers are generally irreversible.",
+    contact_payment_process: "A holding deposit is 10 percent of a listed US dollar price. It does not complete the sale. Written order terms still identify the piece, price, currency, shipping, taxes, and delivery before a sale.<br><br>Card deposits are taken through Stripe. The site confirms a card deposit only when Stripe reports it as paid. USDT deposits show the asset, network, amount, and receiving address after the request, and only when that address is configured. Please verify those details with the contacts on this website before sending funds. On-chain transfers are generally irreversible. A transaction hash alone is not confirmation.<br><br>Third-party escrow is not processed on this site. If escrow is used, the provider, fees, release conditions, and dispute process are agreed in writing.",
+    pay_note: "A holding deposit is 10 percent of a listed US dollar price and does not complete the sale. Card checkout uses Stripe. USDT instructions appear only when a receiving address is configured.",
+    request_viewing: "Request a Private Viewing",
+    request_deposit: "Request a Holding Deposit",
+    deposit_needs_price: "A holding deposit is available once a US dollar price is listed. This piece is price upon request.",
+    deposit_needs_pieces: "Choose a priced piece before requesting a holding deposit.",
+    deposit_amount: "Holding deposit",
+    pieces_empty: "No piece is attached. You may send a general inquiry, or choose a piece from the collection.",
+    piece_remove: "Remove",
+    form_intent: "Request",
+    intent_inquiry: "Inquiry",
+    intent_viewing: "Private viewing",
+    intent_deposit: "Holding deposit",
+    form_pieces: "Pieces in this request",
+    viewing_format: "Viewing",
+    viewing_video: "Video consultation",
+    viewing_appointment: "Private appointment",
+    viewing_window: "Preferred time",
+    viewing_timezone: "Time zone",
+    deposit_channel: "Deposit method",
+    channel_card: "Card via Stripe",
+    channel_usdt: "USDT",
+    deposit_rate_note: "A holding deposit is 10 percent of the listed US dollar price. It does not complete the sale.",
+    escrow_note: "Third-party escrow is not connected. It can be arranged in writing.",
+    channel_status_unavailable: "Payment channel status could not be loaded.",
+    form_error_short: "The request could not be sent.",
+    request_reference: "Reference",
+    request_sent: "Your request has been sent to the studio.",
+    request_recorded_preview: "This preview recorded the request and did not email the studio.",
+    request_not_sent: "The request was not emailed. Missing:",
+    stripe_redirect: "Continuing to Stripe card checkout. A deposit is confirmed only when Stripe reports it.",
+    usdt_amount: "Amount",
+    usdt_address: "Address",
+    usdt_unconfirmed: "Send this amount on the stated network only. The transfer is not confirmed until the studio verifies it. On-chain transfers are generally irreversible. Please also verify the address with the contacts published on this website.",
+    usdt_reported: "The transaction hash was recorded. The transfer is not confirmed.",
+    payment_blocked: "This payment channel is waiting on:",
+    payment_not_confirmed: "No deposit has been confirmed.",
+    payment_cancelled: "The card payment was not completed. No deposit has been confirmed. Reference",
+    payment_missing_session: "Stripe did not return a checkout session. No deposit has been confirmed.",
+    payment_confirmed_stripe: "Stripe reports this holding deposit as paid.",
+    payment_checking: "Checking this deposit with Stripe.",
     // Footer
     footer_tagline: "Curating exceptional jewelry collectibles for connoisseurs worldwide.",
     footer_explore: "Explore",
@@ -182,10 +223,49 @@ const translations = {
     contact_location_label: "位置",
     contact_hours_label: "需预约",
     contact_pay_label: "付款方式",
-    contact_pay_text: "付款前将以书面形式确认可用付款方式及订单条款。",
+    contact_pay_text: "提交保留订金请求后，可通过 Stripe 银行卡或 USDT 支付。订金并不完成交易。",
     contact_payment_process_title: "付款与交易流程",
-    contact_payment_process: "付款前，我们会通过书面订单确认藏品、成交价格及币种、运费、税费、交付安排和可用付款方式。<br><br>如该订单支持数字资产付款，订单文件会列明资产名称、区块链网络、付款金额及收款地址。请在转账前，使用本网站公布的联系方式核验订单和收款信息。链上转账通常无法撤回。<br><br>如该订单可使用第三方托管，我们会在付款前书面说明托管服务商、费用、放款条件及争议处理方式。独立鉴定或检测安排以该件藏品的书面确认信息为准。",
-    pay_note: "付款方式与订单条款将在付款前书面确认。如支持数字资产付款，订单文件将注明币种、网络、金额及收款地址；转账前请通过官网公布的联系方式核验。链上转账通常无法撤回。",
+    contact_payment_process: "保留订金为已标示美元价格的 10%，并不完成交易。作品成交仍须以书面订单确认藏品、价格、币种、运费、税费与交付安排。<br><br>银行卡订金经由 Stripe 处理。只有 Stripe 回报该笔付款已完成时，网站才会确认订金。USDT 订金会在提交请求后显示资产、网络、金额与收款地址，且仅在已配置收款地址时显示。转账前请通过本网站公布的联系方式核验。链上转账通常无法撤回。仅提交交易哈希并不构成到账确认。<br><br>本网站不处理第三方托管付款。如使用托管，服务商、费用、放款条件与争议处理方式将另行书面约定。",
+    pay_note: "保留订金为已标示美元价格的 10%，并不完成交易。银行卡结账使用 Stripe。只有在配置了收款地址后，才会显示 USDT 付款说明。",
+    request_viewing: "预约私人鉴赏",
+    request_deposit: "申请保留订金",
+    deposit_needs_price: "此作品目前为价格面议。书面确认美元价格后，方可申请保留订金。",
+    deposit_needs_pieces: "请先选择已标示价格的作品，再申请保留订金。",
+    deposit_amount: "保留订金",
+    pieces_empty: "尚未加入作品。您可以发送一般咨询，或从收藏页选择一件作品。",
+    piece_remove: "移除",
+    form_intent: "请求类型",
+    intent_inquiry: "作品咨询",
+    intent_viewing: "私人鉴赏",
+    intent_deposit: "保留订金",
+    form_pieces: "本次请求的作品",
+    viewing_format: "鉴赏方式",
+    viewing_video: "视频鉴赏",
+    viewing_appointment: "私人预约",
+    viewing_window: "方便的时间",
+    viewing_timezone: "时区",
+    deposit_channel: "订金方式",
+    channel_card: "银行卡（Stripe）",
+    channel_usdt: "USDT",
+    deposit_rate_note: "保留订金为标价美元金额的 10%，并不完成交易。",
+    escrow_note: "第三方托管尚未接入。如需托管，将另行书面安排。",
+    channel_status_unavailable: "暂时无法读取付款通道状态。",
+    form_error_short: "请求未能发送。",
+    request_reference: "参考编号",
+    request_sent: "您的请求已发送至工作室。",
+    request_recorded_preview: "此预览只记录了请求，并未发送邮件给工作室。",
+    request_not_sent: "请求尚未通过邮件发出。缺少：",
+    stripe_redirect: "正在前往 Stripe 银行卡结账。只有 Stripe 回报后，订金才会被确认。",
+    usdt_amount: "金额",
+    usdt_address: "地址",
+    usdt_unconfirmed: "请仅在所示网络发送该金额。工作室核验之前，转账不视为已确认。链上转账通常无法撤回。发送前请再用本网站公布的联系方式核验收款地址。",
+    usdt_reported: "交易哈希已记录。转账尚未确认。",
+    payment_blocked: "此付款通道仍在等待：",
+    payment_not_confirmed: "订金尚未确认。",
+    payment_cancelled: "银行卡付款未完成。订金尚未确认。参考编号",
+    payment_missing_session: "Stripe 未返回结账会话。订金尚未确认。",
+    payment_confirmed_stripe: "Stripe 已回报此笔保留订金为已支付。",
+    payment_checking: "正在向 Stripe 核对此笔订金。",
     footer_tagline: "为全球鉴赏家甄选非凡珠宝收藏品。",
     footer_explore: "探索",
     footer_info: "信息",
@@ -232,6 +312,24 @@ function encodeProductId(id) {
   return encodeURIComponent(id).replace(/[!'()*]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
 }
 
+function escapeAttr(value) {
+  return String(value ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;');
+}
+
+function rememberPiece(productId) {
+  const cart = getCart();
+  if (!cart.includes(productId)) {
+    cart.push(productId);
+    saveCart(cart);
+  }
+}
+
+function startInquiry(productId, intent) {
+  rememberPiece(productId);
+  const params = new URLSearchParams({ intent, piece: productId });
+  window.location.href = `/contact?${params.toString()}`;
+}
+
 function setLanguage(lang) {
   currentLang = lang;
   localStorage.setItem('aether_lang', lang);
@@ -240,6 +338,8 @@ function setLanguage(lang) {
   renderProducts();
   if (typeof renderProductDetail === 'function') renderProductDetail();
   updateCartUI();
+  window.__refreshInquiry?.();
+  window.__refreshPayment?.();
 }
 
 function updateAllTexts() {
@@ -372,11 +472,7 @@ function saveCart(cart) {
 }
 
 function addToCart(productId) {
-  const cart = getCart();
-  if (!cart.includes(productId)) {
-    cart.push(productId);
-    saveCart(cart);
-  }
+  rememberPiece(productId);
   openCart();
 }
 
@@ -413,8 +509,17 @@ function renderCartItems() {
   const cart = getCart();
   const products = getProducts();
   
+  const link = document.querySelector('.cart-footer a');
+  if (link) {
+    link.href = cart.length
+      ? `/contact?intent=viewing&pieces=${encodeURIComponent(cart.join(','))}`
+      : '/contact?intent=inquiry';
+  }
+
   if (cart.length === 0) {
     container.innerHTML = `<div class="empty-state"><p>${t('cart_empty')}</p></div>`;
+    const totalEl = document.querySelector('.cart-total span:last-child');
+    if (totalEl) totalEl.textContent = '0';
     return;
   }
   
@@ -581,8 +686,11 @@ function renderProductDetail() {
         </div>
         <p class="product-desc">${desc}</p>
         <div class="product-actions">
-          <button class="btn btn-filled" onclick="addToCart('${p.id}')">${t('add_to_inquiry')}</button>
-          <a href="contact" class="btn">${t('nav_contact')}</a>
+          <button type="button" class="btn btn-filled" data-inquiry-intent="inquiry" data-piece-id="${escapeAttr(p.id)}">${t('add_to_inquiry')}</button>
+          <button type="button" class="btn" data-inquiry-intent="viewing" data-piece-id="${escapeAttr(p.id)}">${t('request_viewing')}</button>
+          ${pieceInquiryActions(p).deposit
+            ? `<button type="button" class="btn" data-inquiry-intent="deposit" data-piece-id="${escapeAttr(p.id)}">${t('request_deposit')}</button>`
+            : `<p class="pay-note">${t('deposit_needs_price')}</p>`}
         </div>
         <p class="pay-note" data-i18n="pay_note">${t('pay_note')}</p>
       </div>
@@ -659,4 +767,27 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (document.querySelector('.product-detail-content')) {
     renderProductDetail();
   }
+
+  const inquiryContext = () => ({
+    t,
+    getLang: () => currentLang,
+    getProducts,
+    getCart,
+    removeFromCart,
+    formatPrice
+  });
+  initInquiryPage(inquiryContext());
+  initPaymentPage(inquiryContext());
+  window.__refreshPayment = () => initPaymentPage(inquiryContext());
 });
+
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-inquiry-intent]');
+  if (!button) return;
+  startInquiry(button.getAttribute('data-piece-id'), button.getAttribute('data-inquiry-intent'));
+});
+
+window.addToCart = addToCart;
+window.removeFromCart = removeFromCart;
+window.showMedia = showMedia;
+window.startInquiry = startInquiry;
